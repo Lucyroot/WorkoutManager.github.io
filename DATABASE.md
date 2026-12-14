@@ -9,10 +9,17 @@ Lo schema Zod in web/src/model.ts definisce il formato del backup completo. Le d
 | profile | Nome, lingua, tema, obiettivi per kcal, macro in grammi, acqua in ml e sessioni per settimana |
 | categories, programs | Ogni programma può avere una categoria. Eliminare un gruppo rimuove i collegamenti e conserva le schede |
 | workouts | Categoria diretta facoltativa, più ID di programma e lista ordinata di esercizi. cycles indica le serie |
-| schedule | Giorno e ID della scheda. Il completamento di una voce pianificata la consuma |
+| schedule | Regola con inizio, fine opzionale, frequenza, intervallo, giorni della settimana, destinazione, eccezioni e scelte per data |
 | sessions | Nome, esercizi e carichi al completamento, durata, km e note. Le modifiche successive alla scheda non riscrivono lo storico |
 | foods | Prodotti personali con eventuale codice, valori per 100 g, ingredienti e resa per le ricette |
 | logs | Giorno, pasto, nome, grammi e copia dei valori per 100 g alla registrazione |
 | drinks, measurements | Acqua in ml, peso in kg e girovita in cm. Una misura corporea per data nell’interfaccia |
 
 Il backup esclude la revisione tecnica e le credenziali. Il catalogo USDA viene distribuito con l’app. Lo schema SQL dell’archivio cifrato facoltativo si trova in supabase/setup.sql.
+
+
+## Ricorrenze
+
+Il parser converte le vecchie voci con id, day e workout in regole singole. Le date vengono calcolate su richiesta. Ogni occorrenza è identificata dall’ID del piano e dalla data originaria. Una sessione completata salva questa chiave in slot e, per le schede, l’ID in workoutId. L’eliminazione della sessione rende nuovamente disponibile il piano se ancora valido. Gli avvii dalla raccolta vengono associati a una pianificazione esplicita o a un solo gruppo compatibile. Quando più gruppi sono compatibili, avvia dalla pianificazione per indicare quale completare.
+
+La rotazione usa l’ID delle schede, con il nome come riferimento per le sessioni precedenti alla migrazione. Le attività libere sono riconosciute dal nome. Rimuovere una categoria, un programma o una scheda rimuove i relativi piani diretti. Una selezione mista mantiene le alternative ancora disponibili.

@@ -794,6 +794,9 @@ video {
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
+.toast {
+  pointer-events: none;
+}
 .toast,
 .failure {
   background: var(--lime);
@@ -1253,5 +1256,66 @@ video {
   }
   .routineTools span {
     display: none;
+  }
+}
+.agenda h3:first-letter {
+  text-transform: uppercase;
+}
+.agenda .week {
+  padding-bottom: 6px;
+}
+.agendaItem {
+  display: grid;
+  gap: 12px;
+}
+.agendaItem strong svg {
+  margin-right: 6px;
+  color: var(--accent);
+}
+.agendaItem .row.wrap {
+  background: var(--bg);
+  padding: 12px;
+  border-radius: 14px;
+}
+.agenda details button {
+  padding: 10px 0;
+  gap: 18px;
+}
+.agenda details button small:last-child {
+  flex-shrink: 0;
+}
+.week .done.planned b {
+  border: 2px dashed var(--bg);
+}
+.weekdayPicker {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+.weekdayPicker button {
+  padding: 0;
+  font-size: 13px;
+  text-transform: capitalize;
+}
+.weekdayPicker button[aria-pressed='true'] {
+  color: #141810;
+  background: var(--lime);
+}
+.choiceBox {
+  max-height: 210px;
+  overflow: auto;
+}
+@media (max-width: 420px) {
+  .agenda .primary {
+    padding-inline: 10px;
+  }
+  .agenda strong {
+    font-size: 14px;
+  }
+  .weekdayPicker {
+    gap: 3px;
+  }
+  .weekdayPicker button {
+    font-size: 11px;
   }
 }

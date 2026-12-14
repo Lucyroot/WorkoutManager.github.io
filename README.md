@@ -10,6 +10,17 @@ App web installabile per gestire allenamenti, alimentazione e progressi in itali
 4. In **Progressi** controlla le sessioni completate e registra peso e girovita. La data in alto cambia il giorno e la settimana visualizzati. Una sessione cronometrata conclusa viene registrata nella data effettiva di completamento.
 5. In **Profilo** cambia lingua e tema, imposta gli obiettivi e scarica una copia completa. I valori iniziali sono esempi. La stima Mifflin–St Jeor riguarda il mantenimento negli adulti, con fattori di attività da 1,2 a 1,9. Verifica gli obiettivi con un professionista quando opportuno.
 
+## Pianificare gli allenamenti
+
+Apri **Sport → Pianificazione → Nuovo piano**. Puoi anche espandere una scheda e premere **Pianifica**. Per fare braccia ogni martedì, scegli **Categoria → Braccia**, imposta **Ogni settimana**, lascia selezionato solo il martedì e salva. La data di inizio è il primo giorno ammesso. La data finale è facoltativa e inclusa.
+
+- Con **Decido io** scegli dalla Home o dal calendario, anche in anticipo. **Cambia** vale solo per la data selezionata. Le categorie includono anche le schede dei relativi programmi.
+- **Casuale** mantiene il suggerimento per la giornata a parità di alternative. **Rotazione** dà precedenza alle schede mai completate e poi a quella svolta meno di recente.
+- **Scelta personalizzata** combina più schede e attività libere, ad esempio un circuito, nuoto e bici. Ogni piano rappresenta una scelta. Per svolgere più attività nello stesso giorno crea più piani.
+- Le date future mostrano i piani. Oggi puoi avviare una scheda o registrare un’attività. Il passato mostra solo le sessioni effettivamente svolte.
+- Dal menu **⋯** puoi modificare, spostare o saltare una data, oppure intervenire sulla serie. La modifica della serie conserva le eccezioni esplicite. Eliminando la serie elimini anche le date spostate, mantenendo lo storico.
+- Le settimane iniziano di lunedì. Per le ricorrenze mensili il giorno 31 diventa l’ultimo giorno disponibile nei mesi più corti. Con **Personalizzata** puoi impostare intervalli da 1 a 52 giorni, settimane o mesi.
+
 ## Installazione e dati
 
 Dopo il primo caricamento online della build di produzione, il service worker conserva app e catalogo nella cache. Usa il comando di installazione del browser o **Condividi → Aggiungi alla schermata Home** su Safari. Chiudi tutte le finestre dell’app e riapri per attivare un aggiornamento già scaricato.

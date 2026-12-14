@@ -1,3 +1,4 @@
+import { scheduleSchema, validTarget } from './planning'
 import { z } from 'zod'
 export const id = () => crypto.randomUUID()
 const text = z.string().trim().min(1).max(500)
@@ -53,11 +54,13 @@ const schema = z.object({
   categories: z.array(group),
   programs: z.array(group.extend({ category: key.nullable() })),
   workouts: z.array(workout),
-  schedule: z.array(z.object({ id: key, day, workout: key })),
+  schedule: scheduleSchema,
   sessions: z.array(
     group.extend({
       day,
       seconds: amount,
+      slot: z.string().max(120).optional(),
+      workoutId: key.optional(),
       exercises: z.array(exercise),
       km: amount,
       notes: z.string().max(4000),
@@ -90,7 +93,10 @@ export function parseBackup(value: unknown) {
     db.workouts.some(
       (w) => !hasCategory(w.category) || w.programs.some((k) => !db.programs.some((p) => p.id === k)),
     ) ||
-    db.schedule.some((s) => !db.workouts.some((w) => w.id === s.workout))
+    db.schedule.some(
+      (s) =>
+        !validTarget(db, s.target) || s.exceptions.some((e) => e.target && !validTarget(db, e.target)),
+    )
   )
     throw Error('Invalid link')
   return db

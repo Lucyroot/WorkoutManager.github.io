@@ -1,3 +1,4 @@
+import { occurrences } from './planning'
 import { useState, type CSSProperties } from 'react'
 import { Flame, Droplet, Plus, Undo2, Activity, ChevronRight, Check, ListPlus } from 'lucide-react'
 import { sum, id, week } from './model'
@@ -105,7 +106,7 @@ export function Water() {
   )
 }
 export function Week({ home = false }: { home?: boolean }) {
-  const { db, day, t, setDay, today, go } = useApp()
+  const { db, day, t, go } = useApp()
   const days = week(day)
   const sessions = db.sessions.filter((s) => days.includes(s.day))
   return (
@@ -131,24 +132,39 @@ export function Week({ home = false }: { home?: boolean }) {
         <strong>{sessions.length}</strong> / {db.profile.weekly} {t('sessioni', 'sessions')}{' '}
         <span>·</span> {Math.round(sessions.reduce((a, s) => a + s.seconds, 0) / 60)} min
       </div>
-      <div className="week">
-        {days.map((d) => {
-          const done = sessions.some((s) => s.day === d)
-          const planned = db.schedule.some((s) => s.day === d)
-          return (
-            <button
-              key={d}
-              aria-current={day === d ? 'date' : undefined}
-              className={done ? 'done' : planned ? 'planned' : ''}
-              onClick={() => setDay(d)}
-            >
-              {fmt(d, db.profile.lang, { weekday: 'short' })}
-              <b>{done ? <Check /> : Number(d.slice(-2))}</b>
-              {d === today && <i />}
-            </button>
-          )
-        })}
-      </div>
+      <WeekStrip />
     </section>
+  )
+}
+export function WeekStrip() {
+  const { db, day, today, setDay, t } = useApp()
+  const days = week(day)
+  const sessions = db.sessions
+  return (
+    <div className="week">
+      {days.map((d) => {
+        const done = d <= today && sessions.some((s) => s.day === d)
+        const planned = occurrences(db, d, today).length > 0
+        return (
+          <button
+            key={d}
+            aria-label={[
+              fmt(d, db.profile.lang, { dateStyle: 'full' }),
+              done && t('Completato', 'Completed'),
+              planned && t('Pianificato', 'Planned'),
+            ]
+              .filter(Boolean)
+              .join(', ')}
+            aria-current={day === d ? 'date' : undefined}
+            className={[done ? 'done' : '', planned ? 'planned' : ''].join(' ')}
+            onClick={() => setDay(d)}
+          >
+            {fmt(d, db.profile.lang, { weekday: 'short' })}
+            <b>{done ? <Check /> : Number(d.slice(-2))}</b>
+            {d === today && <i />}
+          </button>
+        )
+      })}
+    </div>
   )
 }

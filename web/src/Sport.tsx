@@ -1,3 +1,7 @@
+import { Activity } from './Activity'
+import { Agenda } from './Agenda'
+import { PlanEditor } from './PlanEditor'
+import { unlink } from './planning'
 import { useState, useRef } from 'react'
 import {
   Plus,
@@ -11,13 +15,12 @@ import {
   Download,
   Upload,
   ListPlus,
-  CalendarDays,
   Dumbbell,
   Timer,
   Copy,
 } from 'lucide-react'
 import { duration, id, legacy, sample, type Exercise, type Workout } from './model'
-import { useApp, Form, Modal, Remove, Title, Field, NumberBox, n, val, fmt } from './ui'
+import { useApp, Form, Modal, Remove, Title, Field, NumberBox, n, val } from './ui'
 import { download } from './storage'
 
 export function Stats({ w }: { w: Workout }) {
@@ -189,11 +192,13 @@ function Groups({ close }: { close: () => void }) {
   function remove(key: string) {
     if (program)
       update({
+        schedule: unlink(db, 'program', key),
         programs: db.programs.filter((x) => x.id !== key),
         workouts: db.workouts.map((w) => ({ ...w, programs: w.programs.filter((k) => k !== key) })),
       })
     else
       update({
+        schedule: unlink(db, 'category', key),
         categories: db.categories.filter((x) => x.id !== key),
         programs: db.programs.map((g) => (g.category === key ? { ...g, category: null } : g)),
         workouts: db.workouts.map((w) => (w.category === key ? { ...w, category: null } : w)),
@@ -266,86 +271,6 @@ function Groups({ close }: { close: () => void }) {
   )
 }
 
-export function Activity({ close }: { close: () => void }) {
-  const { t, db, update, day, today, notify } = useApp()
-  return (
-    <Modal title={t('Registra attività', 'Log activity')} close={close}>
-      <Form
-        onSave={(d) => {
-          update({
-            sessions: [
-              ...db.sessions,
-              {
-                id: id(),
-                day: val(d, 'day'),
-                name: val(d, 'name'),
-                seconds: n(d, 'time') * 60,
-                km: n(d, 'km'),
-                notes: val(d, 'notes'),
-                exercises: [],
-              },
-            ],
-          })
-          close()
-          notify(t('Attività registrata', 'Activity logged'))
-        }}
-      >
-        <Field label={t('Attività', 'Activity')} name="name" placeholder={t('Nuoto', 'Swimming')} />
-        <Field
-          label={t('Data', 'Date')}
-          type="date"
-          name="day"
-          max={today}
-          defaultValue={day > today ? today : day}
-        />
-        <div className="two">
-          <NumberBox name="time" min={1} max={1440} label={t('Durata (min)', 'Duration (min)')} />
-          <NumberBox name="km" step="any" label={t('Distanza (km)', 'Distance (km)')} required={false} />
-        </div>
-        <label>
-          {t('Note', 'Notes')}
-          <textarea name="notes" maxLength={4000} />
-        </label>
-      </Form>
-    </Modal>
-  )
-}
-export function Scheduled() {
-  const { t, db, day, update, run } = useApp()
-  const slots = db.schedule.filter((s) => s.day === day)
-  if (!slots.length) return null
-  return (
-    <section className="card stack">
-      <h2>
-        <CalendarDays />
-        {t('In programma', 'On the schedule')}
-      </h2>
-      {slots.map((s) => {
-        const w = db.workouts.find((x) => x.id === s.workout)!
-        return (
-          <div className="row line" key={s.id}>
-            <div className="grow">
-              <h3>{w.name}</h3>
-              <Stats w={w} />
-            </div>
-            <button
-              disabled={!w.exercises.length}
-              className="primary icon"
-              aria-label={t('Avvia', 'Start') + ' ' + w.name}
-              onClick={() => run({ workout: w, slot: s.id })}
-            >
-              <Play />
-            </button>
-            <Remove
-              name={w.name}
-              action={() => update({ schedule: db.schedule.filter((x) => x.id !== s.id) })}
-            />
-          </div>
-        )
-      })}
-    </section>
-  )
-}
 export function exerciseInfo(e: Exercise, t: ReturnType<typeof useApp>['t']) {
   return [
     e.cycles +
@@ -365,7 +290,7 @@ export function exerciseInfo(e: Exercise, t: ReturnType<typeof useApp>['t']) {
 }
 
 export function Sport() {
-  const { db, t, update, day, run, task, notify, setDay } = useApp()
+  const { db, t, update, run, task, notify } = useApp()
   const [editing, edit] = useState<Workout | null | undefined>(task === 'create' ? null : undefined)
   const [groups, organize] = useState(false)
   const [activity, log] = useState(task === 'activity')
@@ -428,7 +353,7 @@ export function Sport() {
           {t('Organizza', 'Organize')}
         </button>
       </div>
-      <Scheduled />
+      <Agenda planner />
       <div className="row wrap">
         <h2>{t('I miei allenamenti', 'My workouts')}</h2>
         <div className="filters">
@@ -551,7 +476,7 @@ export function Sport() {
                     action={() =>
                       update({
                         workouts: workouts.filter((x) => x.id !== w.id),
-                        schedule: db.schedule.filter((s) => s.workout !== w.id),
+                        schedule: unlink(db, 'workout', w.id),
                       })
                     }
                   />
@@ -696,42 +621,7 @@ export function Sport() {
           }}
         />
       )}
-      {plan && (
-        <Modal title={plan.name} close={() => schedule(undefined)}>
-          <Form
-            label={t('Pianifica', 'Schedule')}
-            onSave={(d) => {
-              const date = val(d, 'date')
-              update({ schedule: [...db.schedule, { id: id(), day: date, workout: plan.id }] })
-              setDay(date)
-              schedule(undefined)
-            }}
-          >
-            <Field type="date" name="date" label={t('Giorno', 'Day')} defaultValue={day} />
-          </Form>
-        </Modal>
-      )}
-      {db.schedule.some((s) => s.day !== day) && (
-        <details className="card">
-          <summary>{t('Altre date pianificate', 'Other scheduled days')}</summary>
-          {db.schedule
-            .filter((s) => s.day !== day)
-            .sort((a, b) => a.day.localeCompare(b.day))
-            .map((s) => (
-              <button
-                key={s.id}
-                className="plain line row full"
-                onClick={() => {
-                  setDay(s.day)
-                  window.scrollTo(0, 0)
-                }}
-              >
-                <CalendarDays />
-                {fmt(s.day, db.profile.lang)} · {workouts.find((w) => w.id === s.workout)?.name}
-              </button>
-            ))}
-        </details>
-      )}
+      {plan && <PlanEditor workout={plan.id} close={() => schedule(undefined)} />}
     </>
   )
 }

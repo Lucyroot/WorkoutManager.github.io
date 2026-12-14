@@ -2,20 +2,23 @@ import { useState } from 'react'
 import { Play, ChevronRight, Dumbbell, ListPlus, Plus } from 'lucide-react'
 import { Title, Modal, useApp } from './ui'
 import { sample } from './model'
-import { Stats, exerciseInfo, Activity } from './Sport'
+import { Stats, exerciseInfo } from './Sport'
 import { Energy, Water, Week } from './Summary'
+import { Activity } from './Activity'
+import { Agenda } from './Agenda'
+import { occurrences } from './planning'
 import { Landscape } from './Landscape'
 export function Home() {
   const { t, db, go, day, run, today } = useApp()
   const [detail, show] = useState(false),
     [activity, log] = useState(false)
-  const slots = db.schedule.filter((s) => s.day === day)
-  const slot = slots[0]
-  const personal = db.workouts.find((x) => (slot ? x.id === slot.workout : x.exercises.length > 0))
+  const suggest =
+    day === today && !occurrences(db, day, today).length && !db.sessions.some((s) => s.day === day)
+  const personal = db.workouts.find((x) => x.exercises.length)
   const w = personal ?? sample(t)
   const start = () => {
     show(false)
-    run({ workout: w, slot: slot?.id })
+    run({ workout: w })
   }
   return (
     <>
@@ -26,37 +29,33 @@ export function Home() {
             ? t('Ciao, ', 'Hello, ') + db.profile.name
             : t('La mia giornata', 'My day')}
       </Title>
-      <section className="hero">
-        <Landscape />
-        <div className="heroText">
-          <div className="kicker">
-            <Dumbbell />
-            {slot
-              ? t('In programma', 'Scheduled')
-              : personal
+      {suggest ? (
+        <section className="hero">
+          <Landscape />
+          <div className="heroText">
+            <div className="kicker">
+              <Dumbbell />
+              {personal
                 ? t('Dalla tua raccolta', 'From your library')
                 : t('Allenamento suggerito', 'Suggested workout')}
+            </div>
+            <h2>{w.name}</h2>
+            <Stats w={w} />
+            <div className="actions">
+              <button className="primary" onClick={start} disabled={!w.exercises.length}>
+                <Play fill="currentColor" />
+                {t('Inizia', 'Start')}
+              </button>
+              <button className="glass" onClick={() => show(true)}>
+                {t('Dettagli', 'Details')}
+                <ChevronRight />
+              </button>
+            </div>
           </div>
-          <h2>{w.name}</h2>
-          <Stats w={w} />
-          <div className="actions">
-            <button className="primary" onClick={start} disabled={!w.exercises.length}>
-              <Play fill="currentColor" />
-              {t('Inizia', 'Start')}
-            </button>
-            <button className="glass" onClick={() => show(true)}>
-              {t('Dettagli', 'Details')}
-              <ChevronRight />
-            </button>
-          </div>
-        </div>
-      </section>
-      {slots.length > 1 && (
-        <button className="link" onClick={() => go('sport')}>
-          + {slots.length - 1} {t('in programma', 'scheduled')}
-          <ChevronRight />
-        </button>
-      )}
+        </section>
+      ) : (
+        <Agenda />
+      )}{' '}
       <div className="summary">
         <Energy add={() => go('nutrition', 'meal')} />
         <Water />

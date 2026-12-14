@@ -1,3 +1,4 @@
+import { matchSlot } from './planning'
 import { useEffect, useRef, useState } from 'react'
 import { Pause, Play, Check, X } from 'lucide-react'
 import { next, beep, stages, type Cursor } from './timer'
@@ -26,6 +27,8 @@ export function Player({ run, close }: { run: Run; close: () => void }) {
           {
             id: id(),
             day: iso(),
+            slot: run.slot ?? matchSlot(db, iso(), 'w:' + run.workout.id),
+            workoutId: run.workout.id,
             name: run.workout.name,
             seconds: Math.max(1, Math.round(s.elapsed / 1000)),
             exercises: items,
@@ -33,7 +36,6 @@ export function Player({ run, close }: { run: Run; close: () => void }) {
             km: 0,
           },
         ],
-        schedule: db.schedule.filter((x) => x.id !== run.slot),
       })
       close()
       notify(t('Allenamento completato!', 'Workout complete!'))
