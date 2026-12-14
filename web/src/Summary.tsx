@@ -156,7 +156,11 @@ export function WeekStrip() {
               .filter(Boolean)
               .join(', ')}
             aria-current={day === d ? 'date' : undefined}
-            className={[done ? 'done' : '', planned ? 'planned' : ''].join(' ')}
+            className={[
+              d >= today && db.pausedDays.includes(d) ? 'suspended' : '',
+              done ? 'done' : '',
+              planned ? 'planned' : '',
+            ].join(' ')}
             onClick={() => setDay(d)}
           >
             {fmt(d, db.profile.lang, { weekday: 'short' })}

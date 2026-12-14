@@ -1319,3 +1319,7 @@ video {
     font-size: 11px;
   }
 }
+.week button.suspended:not(.done) b {
+  border: 1px dashed var(--orange);
+  color: var(--orange);
+}

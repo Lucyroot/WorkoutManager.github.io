@@ -128,3 +128,15 @@ test('starting outside the agenda credits a unique matching plan and respects ex
   assert.equal(matchSlot(db, tue, 'w:b'), 'two:' + tue)
   assert.equal(matchSlot(db, tue, 'w:a'), 'one:' + tue)
 })
+test('paused dates hide recurring plans only, then resume automatically', () => {
+  const db = fixture()
+  const recurring: Rule = { ...rest, repeat: 'weekly', weekdays: [1] }
+  db.schedule = [recurring, single('special', tue, { kind: 'activity', name: 'Bici' })]
+  db.pausedDays = [tue]
+  const saved = parseBackup(db)
+  assert.equal(occurrences(saved, tue, tue).length, 1)
+  assert.equal(nextDate(saved, recurring, tue), '2026-03-31')
+  assert.equal(occurrences(saved, '2026-03-31', tue).length, 1)
+  saved.pausedDays = []
+  assert.equal(occurrences(saved, tue, tue).length, 2)
+})

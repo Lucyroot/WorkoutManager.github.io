@@ -55,6 +55,7 @@ const schema = z.object({
   programs: z.array(group.extend({ category: key.nullable() })),
   workouts: z.array(workout),
   schedule: scheduleSchema,
+  pausedDays: z.array(day).default([]),
   sessions: z.array(
     group.extend({
       day,
@@ -122,6 +123,7 @@ export function empty(lang: 'it' | 'en'): DB {
     programs: [],
     workouts: [],
     schedule: [],
+    pausedDays: [],
     sessions: [],
     foods: [],
     logs: [],

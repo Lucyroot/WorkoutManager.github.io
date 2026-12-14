@@ -146,7 +146,7 @@ function Entry({ item, manage }: { item: Occurrence; manage: () => void }) {
   )
 }
 
-type Edit = { series?: Rule; one?: Occurrence }
+type Edit = { weekly?: boolean; series?: Rule; one?: Occurrence }
 export function Agenda({ planner = false }: { planner?: boolean }) {
   const { db, t, day, today, setDay, update } = useApp()
   const [edit, form] = useState<Edit>()
@@ -156,6 +156,17 @@ export function Agenda({ planner = false }: { planner?: boolean }) {
   const done = db.sessions.filter((s) => s.day === day && day <= today)
   const lang = db.profile.lang
   const days = week(day)
+  const paused = db.pausedDays.includes(day)
+  const remaining = days.filter((d) => d >= today)
+  const allPaused = remaining.every((d) => db.pausedDays.includes(d))
+  function toggle(dates: string[], resume: boolean) {
+    const active = db.pausedDays.filter((d) => d >= today)
+    update({
+      pausedDays: resume
+        ? active.filter((d) => !dates.includes(d))
+        : [...new Set([...active, ...dates])],
+    })
+  }
   const recurring = focus && focus.rule.repeat !== 'once'
   const upcoming = useMemo(
     () =>
@@ -210,12 +221,48 @@ export function Agenda({ planner = false }: { planner?: boolean }) {
             </button>
           </div>
           <WeekStrip />
+          <button onClick={() => form({ weekly: true })}>
+            <RefreshCw />
+            {t('Nuova routine settimanale', 'New weekly routine')}
+          </button>
+          {remaining.length > 0 &&
+            (db.schedule.some((r) => r.repeat !== 'once') ||
+              remaining.some((d) => db.pausedDays.includes(d))) && (
+              <>
+                <div className="two">
+                  {day >= today && (
+                    <button onClick={() => toggle([day], paused)}>
+                      {paused ? t('Riattiva giorno', 'Resume day') : t('Sospendi giorno', 'Pause day')}
+                    </button>
+                  )}
+                  <button onClick={() => toggle(remaining, allPaused)}>
+                    {allPaused
+                      ? t('Riattiva settimana', 'Resume week')
+                      : t('Sospendi settimana', 'Pause week')}
+                  </button>
+                </div>
+                <small>
+                  {t(
+                    'La pausa riguarda tutte le routine, esclusi i piani singoli.',
+                    'Pauses apply to all routines except one-off plans.',
+                  )}
+                </small>
+              </>
+            )}
         </>
       )}
       <div className="row wrap">
         <h3>{fmt(day, lang, { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
         {items.length > 0 && <small className="accent">{t('In programma', 'On the schedule')}</small>}
       </div>
+      {paused && day >= today && (
+        <div className="row wrap">
+          <strong>{t('Routine sospese', 'Routines paused')}</strong>
+          {!planner && (
+            <button onClick={() => toggle([day], true)}>{t('Riattiva giorno', 'Resume day')}</button>
+          )}
+        </div>
+      )}
       {done.map((s) => (
         <div key={s.id} className="row line">
           <strong>

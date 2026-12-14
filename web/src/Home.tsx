@@ -13,7 +13,10 @@ export function Home() {
   const [detail, show] = useState(false),
     [activity, log] = useState(false)
   const suggest =
-    day === today && !occurrences(db, day, today).length && !db.sessions.some((s) => s.day === day)
+    day === today &&
+    !db.pausedDays.includes(day) &&
+    !occurrences(db, day, today).length &&
+    !db.sessions.some((s) => s.day === day)
   const personal = db.workouts.find((x) => x.exercises.length)
   const w = personal ?? sample(t)
   const start = () => {

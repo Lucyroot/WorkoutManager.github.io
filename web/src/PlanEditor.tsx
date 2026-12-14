@@ -59,11 +59,13 @@ export function frequency(r: Rule, lang: string, t: T) {
 export function PlanEditor({
   close,
   workout,
+  weekly,
   series,
   one,
 }: {
   close: () => void
   workout?: string
+  weekly?: boolean
   series?: Rule
   one?: Occurrence
 }) {
@@ -74,13 +76,15 @@ export function PlanEditor({
   )
   const [start, date] = useState(one?.date ?? series?.day ?? (day < today ? today : day))
   const [period, repeat] = useState<string>(
-    !series || series.repeat === 'once'
-      ? 'once'
-      : series.every === 1
-        ? series.repeat
-        : series.every === 2 && series.repeat === 'weekly'
-          ? 'biweekly'
-          : 'custom',
+    weekly
+      ? 'weekly'
+      : !series || series.repeat === 'once'
+        ? 'once'
+        : series.every === 1
+          ? series.repeat
+          : series.every === 2 && series.repeat === 'weekly'
+            ? 'biweekly'
+            : 'custom',
   )
   const [custom, unit] = useState<'daily' | 'monthly' | 'weekly'>(
     series?.repeat === 'monthly' || series?.repeat === 'daily' ? series.repeat : 'weekly',

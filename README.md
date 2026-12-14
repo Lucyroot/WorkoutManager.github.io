@@ -12,7 +12,9 @@ App web installabile per gestire allenamenti, alimentazione e progressi in itali
 
 ## Pianificare gli allenamenti
 
-Apri **Sport → Pianificazione → Nuovo piano**. Puoi anche espandere una scheda e premere **Pianifica**. Per fare braccia ogni martedì, scegli **Categoria → Braccia**, imposta **Ogni settimana**, lascia selezionato solo il martedì e salva. La data di inizio è il primo giorno ammesso. La data finale è facoltativa e inclusa.
+Con **Sport → Pianificazione → Nuova routine settimanale** scegli cosa ripetere e in quali giorni. Aggiungi più routine per comporre la settimana. Con **Sospendi giorno** o **Sospendi settimana** metti in pausa tutte le ricorrenze delle date selezionate, a partire da oggi. I piani singoli e lo storico restano visibili. Puoi riattivare una data o tutti i giorni della settimana, anche se erano già sospesi singolarmente. La routine riparte automaticamente alla prossima data attiva.
+
+Per le altre frequenze apri **Sport → Pianificazione → Nuovo piano**. Puoi anche espandere una scheda e premere **Pianifica**. Per fare braccia ogni martedì, scegli **Categoria → Braccia**, imposta **Ogni settimana**, lascia selezionato solo il martedì e salva. La data di inizio è il primo giorno ammesso. La data finale è facoltativa e inclusa.
 
 - Con **Decido io** scegli dalla Home o dal calendario, anche in anticipo. **Cambia** vale solo per la data selezionata. Le categorie includono anche le schede dei relativi programmi.
 - **Casuale** mantiene il suggerimento per la giornata a parità di alternative. **Rotazione** dà precedenza alle schede mai completate e poi a quella svolta meno di recente.

@@ -79,6 +79,7 @@ export function occurrences(db: DB, date: string, today: string) {
   if (date < today) return out
   const finished = new Set(db.sessions.map((s) => s.slot))
   for (const rule of db.schedule) {
+    if (rule.repeat !== 'once' && db.pausedDays.includes(date)) continue
     function add(on: string, target: Target) {
       const slot = rule.id + ':' + on
       if (!finished.has(slot)) out.push({ rule, on, date, slot, target })
@@ -185,10 +186,11 @@ export function nextDate(db: DB, r: Rule, today: string) {
   let moved = r.exceptions
     .filter((e) => e.target && !used.has(r.id + ':' + e.on))
     .map((e) => e.move ?? e.on)
-    .filter((d) => d >= today)
+    .filter((d) => d >= today && (r.repeat === 'once' || !db.pausedDays.includes(d)))
     .sort()[0]
   const start = r.day > today ? r.day : today
   const blocked = new Set(r.exceptions.map((e) => e.on))
+  if (r.repeat !== 'once') for (const d of db.pausedDays) if (d >= start) blocked.add(d)
   const end =
     r.repeat === 'once'
       ? 0
