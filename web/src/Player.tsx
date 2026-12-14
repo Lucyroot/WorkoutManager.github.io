@@ -68,7 +68,7 @@ export function Player({ run, close }: { run: Run; close: () => void }) {
     }
   }
   useEffect(() => {
-    if (stopped) return
+    if (stopped || !seconds) return
     const interval = setInterval(tick, 120)
     return () => clearInterval(interval)
   })
@@ -127,11 +127,23 @@ export function Player({ run, close }: { run: Run; close: () => void }) {
           {index + 1} / {items.length} · {t('Serie', 'Set')} {set} / {e.cycles}
         </small>
         <h2>{e.name}</h2>
-        <strong className="accent">{paused ? t('Pausa', 'Paused') : phase}</strong>
-        <b className="clock">{seconds ? left : e.reps + '×'}</b>
-        {Boolean(e.kg || e.reps || e.notes) && (
+        {seconds ? (
+          <>
+            <strong className="accent">{paused ? t('Pausa', 'Paused') : phase}</strong>
+            <b className="clock">{left}</b>
+          </>
+        ) : (
+          <strong className="accent">
+            {e.reps ? e.reps + ' ' + t('ripetizioni', 'reps') : t('Libero', 'Freeform')}
+          </strong>
+        )}
+        {Boolean(e.kg || (seconds && e.reps) || e.notes) && (
           <p>
-            {[e.reps ? e.reps + ' ' + t('ripetizioni', 'reps') : '', e.kg ? e.kg + ' kg' : '', e.notes]
+            {[
+              seconds && e.reps ? e.reps + ' ' + t('ripetizioni', 'reps') : '',
+              e.kg ? e.kg + ' kg' : '',
+              e.notes,
+            ]
               .filter(Boolean)
               .join(' · ')}
           </p>
@@ -143,39 +155,40 @@ export function Player({ run, close }: { run: Run; close: () => void }) {
             onClick={() => {
               tick()
               s.spent = 0
-              beep(3)
               advance(position)
             }}
           >
             <Check />
-            {t('Serie finita', 'Finish set')}
+            {set === e.cycles ? t('Esercizio fatto', 'Exercise done') : t('Serie fatta', 'Set done')}
           </button>
         )}
-        <div className="two">
+        <div className={seconds ? 'two' : 'stack'}>
           <button onClick={requestExit}>
             <X />
             {t('Esci', 'Exit')}
           </button>
-          <button
-            className="primary"
-            onClick={() => {
-              if (!paused) tick()
-              else s.mark = performance.now()
-              pause(!paused)
-            }}
-          >
-            {paused ? (
-              <>
-                <Play />
-                {t('Riprendi', 'Resume')}
-              </>
-            ) : (
-              <>
-                <Pause />
-                {t('Pausa', 'Pause')}
-              </>
-            )}
-          </button>
+          {seconds > 0 && (
+            <button
+              className="primary"
+              onClick={() => {
+                if (!paused) tick()
+                else s.mark = performance.now()
+                pause(!paused)
+              }}
+            >
+              {paused ? (
+                <>
+                  <Play />
+                  {t('Riprendi', 'Resume')}
+                </>
+              ) : (
+                <>
+                  <Pause />
+                  {t('Pausa', 'Pause')}
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
     </Modal>

@@ -5,7 +5,7 @@ App web installabile per gestire allenamenti, alimentazione e progressi in itali
 ## Prova in pochi minuti
 
 1. Apri **Sport → Organizza**, crea una categoria e, se serve, un programma. Puoi anche scegliere subito **Crea allenamento** o **Usa modello**.
-2. Espandi la scheda. Aggiungi esercizi e indica preparazione, durata e recupero in secondi. Con durata zero e ripetizioni positive il timer aspetta la conferma di fine serie. Con **Pianifica** scegli il giorno.
+2. Espandi la scheda. Scegli per ogni esercizio **A tempo**, **A ripetizioni** o **Libero**. Solo la prima modalità richiede preparazione, durata e recupero in secondi. Nelle altre confermi ogni serie a mano. Con **Pianifica** scegli il giorno.
 3. In **Alimentazione** aggiungi un alimento a un pasto. Cerca anche in inglese. Con **Nuova ricetta** indica gli ingredienti e l’eventuale peso finale dopo la cottura. Le quantità del diario sono in grammi. Registra l’acqua in millilitri.
 4. In **Progressi** controlla le sessioni completate e registra peso e girovita. La data in alto cambia il giorno e la settimana visualizzati. Una sessione cronometrata conclusa viene registrata nella data effettiva di completamento.
 5. In **Profilo** cambia lingua e tema, imposta gli obiettivi e scarica una copia completa. I valori iniziali sono esempi. La stima Mifflin–St Jeor riguarda il mantenimento negli adulti, con fattori di attività da 1,2 a 1,9. Verifica gli obiettivi con un professionista quando opportuno.

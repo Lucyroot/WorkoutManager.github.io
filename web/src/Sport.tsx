@@ -28,11 +28,14 @@ export function Stats({ w }: { w: Workout }) {
         <Dumbbell />
         {w.exercises.length} {t('esercizi', 'exercises')}
       </span>
-      <span>
-        <Timer />
-        {duration(w) ? Math.ceil(duration(w) / 60) + ' min' : '—'}
-        {w.exercises.some((e) => !e.exerciseTime) ? ' + ' + t('ripetizioni', 'reps') : ''}
-      </span>
+      {duration(w) > 0 && (
+        <span>
+          <Timer />
+          {Math.ceil(duration(w) / 60)} min
+        </span>
+      )}
+      {w.exercises.some((e) => !e.exerciseTime && e.reps > 0) && <span>{t('Ripetizioni', 'Reps')}</span>}
+      {w.exercises.some((e) => !e.exerciseTime && !e.reps) && <span>{t('Libero', 'Freeform')}</span>}
     </div>
   )
 }
@@ -46,7 +49,9 @@ function EditExercise({
   save: (v: Exercise) => void
   close: () => void
 }) {
-  const { t, notify } = useApp()
+  const { t } = useApp()
+  const [mode, choose] = useState(!item || item.exerciseTime ? 'time' : item.reps ? 'reps' : 'free')
+  const timed = mode === 'time'
   return (
     <Modal
       title={item ? t('Modifica esercizio', 'Edit exercise') : t('Aggiungi esercizio', 'Add exercise')}
@@ -56,8 +61,6 @@ function EditExercise({
         onSave={(d) => {
           const exerciseTime = n(d, 'exerciseTime'),
             reps = n(d, 'reps')
-          if (!exerciseTime && !reps)
-            return notify(t('Inserisci durata o ripetizioni.', 'Enter duration or repetitions.'))
           save({
             name: val(d, 'name'),
             exerciseTime,
@@ -76,6 +79,14 @@ function EditExercise({
           defaultValue={item?.name}
           placeholder="Squat"
         />
+        <label>
+          {t('Modalità', 'Mode')}
+          <select value={mode} onChange={(event) => choose(event.target.value)}>
+            <option value="time">{t('A tempo', 'Timed')}</option>
+            <option value="reps">{t('A ripetizioni', 'Repetitions')}</option>
+            <option value="free">{t('Libero', 'Freeform')}</option>
+          </select>
+        </label>
         <div className="two">
           <NumberBox
             label={t('Serie', 'Sets')}
@@ -84,43 +95,53 @@ function EditExercise({
             name="cycles"
             defaultValue={item?.cycles ?? 1}
           />
-          <NumberBox
-            label={t('Ripetizioni', 'Reps')}
-            name="reps"
-            max={10000}
-            defaultValue={item?.reps ?? 0}
-          />
+          {(mode === 'reps' || (timed && !!item?.reps && !!item.exerciseTime)) && (
+            <NumberBox
+              min={timed ? 0 : 1}
+              label={t('Ripetizioni', 'Reps')}
+              name="reps"
+              max={10000}
+              defaultValue={item?.reps || 10}
+            />
+          )}
           <NumberBox
             label={t('Carico (kg)', 'Weight (kg)')}
             name="kg"
             step="any"
             defaultValue={item?.kg ?? 0}
           />
-          <NumberBox
-            label={t('Durata (s)', 'Duration (s)')}
-            name="exerciseTime"
-            max={86400}
-            defaultValue={item?.exerciseTime ?? 30}
-          />
-          <NumberBox
-            label={t('Preparazione (s)', 'Preparation (s)')}
-            name="preparationTime"
-            max={86400}
-            defaultValue={item?.preparationTime ?? 10}
-          />
-          <NumberBox
-            label={t('Recupero (s)', 'Rest (s)')}
-            name="restTime"
-            max={86400}
-            defaultValue={item?.restTime ?? 20}
-          />
-        </div>
-        <small>
-          {t(
-            'Con durata zero, confermi a mano la fine di ogni serie.',
-            'Set duration to zero to finish each set manually.',
+          {timed && (
+            <>
+              <NumberBox
+                min={1}
+                label={t('Durata (s)', 'Duration (s)')}
+                name="exerciseTime"
+                max={86400}
+                defaultValue={item?.exerciseTime || 30}
+              />
+              <NumberBox
+                label={t('Preparazione (s)', 'Preparation (s)')}
+                name="preparationTime"
+                max={86400}
+                defaultValue={item?.preparationTime ?? 10}
+              />
+              <NumberBox
+                label={t('Recupero (s)', 'Rest (s)')}
+                name="restTime"
+                max={86400}
+                defaultValue={item?.restTime ?? 20}
+              />
+            </>
           )}
-        </small>
+        </div>
+        {!timed && (
+          <small>
+            {t(
+              'Senza timer. Conferma ogni serie quando hai finito.',
+              'No timer. Confirm each set when ready.',
+            )}
+          </small>
+        )}
         <label>
           {t('Note', 'Notes')}
           <textarea name="notes" maxLength={4000} defaultValue={item?.notes} />
@@ -314,7 +335,13 @@ export function Scheduled() {
 }
 export function exerciseInfo(e: Exercise, t: ReturnType<typeof useApp>['t']) {
   return [
-    e.cycles + ' × ' + (e.reps ? e.reps + ' ' + t('rip.', 'reps') : e.exerciseTime + ' s'),
+    e.cycles +
+      ' × ' +
+      (e.reps
+        ? e.reps + ' ' + t('rip.', 'reps')
+        : e.exerciseTime
+          ? e.exerciseTime + ' s'
+          : t('libero', 'freeform')),
     e.kg && e.kg + ' kg',
     e.reps && e.exerciseTime && e.exerciseTime + ' s',
     e.preparationTime && t('Prep. ', 'Prep. ') + e.preparationTime + ' s',
