@@ -73,20 +73,29 @@ function EditExercise({
           })
         }}
       >
+        <div role="group" aria-label={t('Modalità', 'Mode')} className="seg">
+          {[
+            ['time', t('A tempo', 'Timed')],
+            ['reps', t('A ripetizioni', 'Repetitions')],
+            ['free', t('Libero', 'Freeform')],
+          ].map(([key, title]) => (
+            <button
+              key={key}
+              type="button"
+              className={key === mode ? 'primary active' : ''}
+              aria-pressed={key === mode}
+              onClick={() => choose(key)}
+            >
+              {title}
+            </button>
+          ))}
+        </div>
         <Field
           label={t('Esercizio', 'Exercise')}
           name="name"
           defaultValue={item?.name}
           placeholder="Squat"
         />
-        <label>
-          {t('Modalità', 'Mode')}
-          <select value={mode} onChange={(event) => choose(event.target.value)}>
-            <option value="time">{t('A tempo', 'Timed')}</option>
-            <option value="reps">{t('A ripetizioni', 'Repetitions')}</option>
-            <option value="free">{t('Libero', 'Freeform')}</option>
-          </select>
-        </label>
         <div className="two">
           <NumberBox
             label={t('Serie', 'Sets')}
@@ -122,12 +131,16 @@ function EditExercise({
               <NumberBox
                 label={t('Preparazione (s)', 'Preparation (s)')}
                 name="preparationTime"
+                required={false}
+                placeholder="0"
                 max={86400}
                 defaultValue={item?.preparationTime ?? 10}
               />
               <NumberBox
                 label={t('Recupero (s)', 'Rest (s)')}
                 name="restTime"
+                required={false}
+                placeholder="0"
                 max={86400}
                 defaultValue={item?.restTime ?? 20}
               />

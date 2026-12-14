@@ -106,7 +106,10 @@ test('group, program, workout, scheduled manual set and progress', async ({ page
   await save(p)
   await click(p, 'Aggiungi esercizio')
   await fill(p, 'Esercizio', 'Stile libero')
-  await p.getByRole('combobox', { name: 'Modalità' }).selectOption('reps')
+  await click(p, 'A ripetizioni')
+  await expect(p.locator('dialog input[name=preparationTime], dialog input[name=restTime]')).toHaveCount(
+    0,
+  )
   await fill(p, 'Ripetizioni', '10')
   await expect(p.getByLabel('Durata (s)')).toHaveCount(0)
   await fill(p, 'Serie', '2')
