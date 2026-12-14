@@ -12,6 +12,8 @@ export function Player({ run, close }: { run: Run; close: () => void }) {
   const seconds = e[stages[stage]]
   const [left, display] = useState(seconds)
   const [paused, pause] = useState(false)
+  const [confirmingExit, setConfirmingExit] = useState(false)
+  const stopped = paused || confirmingExit
   const state = useRef({ elapsed: 0, mark: performance.now(), spent: 0, last: seconds, finished: false })
   const s = state.current
   function advance(cursor: Cursor) {
@@ -43,7 +45,7 @@ export function Player({ run, close }: { run: Run; close: () => void }) {
     return dest
   }
   function tick() {
-    if (s.finished || paused) return
+    if (s.finished || stopped) return
     const now = performance.now()
     s.spent += now - s.mark
     s.elapsed += now - s.mark
@@ -66,7 +68,7 @@ export function Player({ run, close }: { run: Run; close: () => void }) {
     }
   }
   useEffect(() => {
-    if (paused) return
+    if (stopped) return
     const interval = setInterval(tick, 120)
     return () => clearInterval(interval)
   })
@@ -89,14 +91,37 @@ export function Player({ run, close }: { run: Run; close: () => void }) {
       document.removeEventListener('visibilitychange', wake)
     }
   }, [])
-  const exit = () => {
-    if (confirm(t('Uscire senza registrare la sessione?', 'Exit without logging this session?'))) close()
+  function requestExit() {
+    tick()
+    if (!s.finished) setConfirmingExit(true)
+  }
+  function cancelExit() {
+    s.mark = performance.now()
+    setConfirmingExit(false)
+  }
+  if (confirmingExit) {
+    return (
+      <Modal key="exit" title={t('Uscire dall’allenamento?', 'Exit workout?')} close={cancelExit}>
+        <p>
+          {t(
+            'Se esci, questa sessione non verrà registrata nei progressi.',
+            'If you exit, this session won’t be logged in your progress.',
+          )}
+        </p>
+        <div className="two">
+          <button onClick={cancelExit}>{t('Annulla', 'Cancel')}</button>
+          <button className="danger" onClick={close}>
+            {t('Esci', 'Exit')}
+          </button>
+        </div>
+      </Modal>
+    )
   }
   const phase = [t('Preparazione', 'Preparation'), t('Esercizio', 'Exercise'), t('Recupero', 'Rest')][
     stage
   ]
   return (
-    <Modal title={run.workout.name} close={exit}>
+    <Modal title={run.workout.name} close={requestExit}>
       <div className="player stack">
         <small>
           {index + 1} / {items.length} · {t('Serie', 'Set')} {set} / {e.cycles}
@@ -127,7 +152,7 @@ export function Player({ run, close }: { run: Run; close: () => void }) {
           </button>
         )}
         <div className="two">
-          <button onClick={exit}>
+          <button onClick={requestExit}>
             <X />
             {t('Esci', 'Exit')}
           </button>

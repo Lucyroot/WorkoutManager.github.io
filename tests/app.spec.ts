@@ -46,7 +46,48 @@ test('legacy migration once, timed player, history, import and export', async ({
   expect(await p.evaluate(() => JSON.parse(localStorage.workouts))).toEqual(legacy)
   await p.locator('article').first().getByRole('button', { name: 'Avvia' }).click()
   await click(p, 'Esci')
+  await expect(p.getByRole('dialog', { name: 'Uscire dall’allenamento?' })).toBeVisible()
+  await click(p, 'Esci')
   await expect(p.locator('dialog')).toHaveCount(0)
+})
+test('both exit controls work in a preview that blocks native confirmations', async ({ page: p }) => {
+  await p.setViewportSize({ width: 320, height: 640 })
+  await p.route('**/preview', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<meta name="viewport" content="width=device-width">
+        <iframe width="300" height="590" sandbox="allow-scripts allow-same-origin" src="/"></iframe>`,
+    }),
+  )
+  await p.goto('/preview')
+  const app = p.frameLocator('iframe')
+  const tap = (name: string) => app.getByRole('button', { name, exact: true }).tap()
+  const confirmation = app.getByRole('dialog', { name: 'Uscire dall’allenamento?' })
+  await tap('Inizia')
+  await tap('Esci')
+  await expect(confirmation).toBeVisible()
+  await p.waitForTimeout(1200)
+  await tap('Annulla')
+  await expect(app.locator('.clock')).toHaveText('10')
+  await expect(app.locator('.clock')).toHaveText('9')
+  await tap('Esci')
+  await expect(confirmation).toBeVisible()
+  await tap('Esci')
+  await expect(app.locator('dialog')).toHaveCount(0)
+
+  await tap('Cambia tema')
+  await tap('Inizia')
+  await tap('Pausa')
+  await tap('Chiudi')
+  await expect(confirmation).toBeVisible()
+  await tap('Annulla')
+  await expect(app.getByRole('button', { name: 'Riprendi' })).toBeVisible()
+  await tap('Chiudi')
+  await expect(confirmation).toBeVisible()
+  await tap('Esci')
+  await expect(app.locator('dialog')).toHaveCount(0)
+  await app.getByRole('navigation').getByRole('button', { name: 'Progressi' }).tap()
+  await expect(app.getByText('Nessuna attività registrata.')).toBeVisible()
 })
 test('group, program, workout, scheduled manual set and progress', async ({ page: p }) => {
   await p.goto('/')
