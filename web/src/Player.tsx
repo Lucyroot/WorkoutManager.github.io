@@ -1,0 +1,158 @@
+import { useEffect, useRef, useState } from 'react'
+import { Pause, Play, Check, X } from 'lucide-react'
+import { next, beep, stages, type Cursor } from './timer'
+import { id, iso } from './model'
+import { type Run, useApp, Modal } from './ui'
+export function Player({ run, close }: { run: Run; close: () => void }) {
+  const { db, t, update, notify } = useApp()
+  const items = run.workout.exercises
+  const [position, setPosition] = useState(() => next(items)!)
+  const { stage, index, set } = position
+  const e = items[index]
+  const seconds = e[stages[stage]]
+  const [left, display] = useState(seconds)
+  const [paused, pause] = useState(false)
+  const state = useRef({ elapsed: 0, mark: performance.now(), spent: 0, last: seconds, finished: false })
+  const s = state.current
+  function advance(cursor: Cursor) {
+    const dest = next(items, cursor)
+    if (!dest) {
+      s.finished = true
+      update({
+        sessions: [
+          ...db.sessions,
+          {
+            id: id(),
+            day: iso(),
+            name: run.workout.name,
+            seconds: Math.max(1, Math.round(s.elapsed / 1000)),
+            exercises: items,
+            notes: '',
+            km: 0,
+          },
+        ],
+        schedule: db.schedule.filter((x) => x.id !== run.slot),
+      })
+      close()
+      notify(t('Allenamento completato!', 'Workout complete!'))
+      return
+    }
+    s.last = items[dest.index][stages[dest.stage]]
+    setPosition(dest)
+    display(s.last)
+    return dest
+  }
+  function tick() {
+    if (s.finished || paused) return
+    const now = performance.now()
+    s.spent += now - s.mark
+    s.elapsed += now - s.mark
+    s.mark = now
+    let cursor: Cursor | undefined = position
+    let length = seconds
+    let changed = false
+    while (cursor && length && s.spent >= length * 1000) {
+      s.spent -= length * 1000
+      cursor = advance(cursor)
+      changed = true
+      if (cursor) length = items[cursor.index][stages[cursor.stage]]
+    }
+    const remaining = Math.ceil(length - s.spent / 1000)
+    if (changed) beep(3)
+    if (length && cursor) {
+      if (!changed && s.last !== remaining && remaining <= 3) beep(1)
+      display(remaining)
+      s.last = remaining
+    }
+  }
+  useEffect(() => {
+    if (paused) return
+    const interval = setInterval(tick, 120)
+    return () => clearInterval(interval)
+  })
+  useEffect(() => {
+    let lock: WakeLockSentinel | undefined,
+      alive = true
+    const wake = async () => {
+      if (!navigator.wakeLock || document.hidden) return
+      try {
+        const l = await navigator.wakeLock.request('screen')
+        if (alive) lock = l
+        else void l.release()
+      } catch {}
+    }
+    void wake()
+    document.addEventListener('visibilitychange', wake)
+    return () => {
+      alive = false
+      void lock?.release()
+      document.removeEventListener('visibilitychange', wake)
+    }
+  }, [])
+  const exit = () => {
+    if (confirm(t('Uscire senza registrare la sessione?', 'Exit without logging this session?'))) close()
+  }
+  const phase = [t('Preparazione', 'Preparation'), t('Esercizio', 'Exercise'), t('Recupero', 'Rest')][
+    stage
+  ]
+  return (
+    <Modal title={run.workout.name} close={exit}>
+      <div className="player stack">
+        <small>
+          {index + 1} / {items.length} · {t('Serie', 'Set')} {set} / {e.cycles}
+        </small>
+        <h2>{e.name}</h2>
+        <strong className="accent">{paused ? t('Pausa', 'Paused') : phase}</strong>
+        <b className="clock">{seconds ? left : e.reps + '×'}</b>
+        {Boolean(e.kg || e.reps || e.notes) && (
+          <p>
+            {[e.reps ? e.reps + ' ' + t('ripetizioni', 'reps') : '', e.kg ? e.kg + ' kg' : '', e.notes]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+        )}
+        {!seconds && (
+          <button
+            className="primary"
+            disabled={paused}
+            onClick={() => {
+              tick()
+              s.spent = 0
+              beep(3)
+              advance(position)
+            }}
+          >
+            <Check />
+            {t('Serie finita', 'Finish set')}
+          </button>
+        )}
+        <div className="two">
+          <button onClick={exit}>
+            <X />
+            {t('Esci', 'Exit')}
+          </button>
+          <button
+            className="primary"
+            onClick={() => {
+              if (!paused) tick()
+              else s.mark = performance.now()
+              pause(!paused)
+            }}
+          >
+            {paused ? (
+              <>
+                <Play />
+                {t('Riprendi', 'Resume')}
+              </>
+            ) : (
+              <>
+                <Pause />
+                {t('Pausa', 'Pause')}
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    </Modal>
+  )
+}
