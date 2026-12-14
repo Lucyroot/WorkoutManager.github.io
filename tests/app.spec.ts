@@ -1,0 +1,416 @@
+import { test, expect, type Page } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
+const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
+const click = (p: Page, name: string) => button(p, name).click()
+const nav = (p: Page, name: string) => p.locator('nav').getByText(name, { exact: true }).click()
+const fill = (p: Page, name: string, value: string) => p.getByLabel(name, { exact: true }).fill(value)
+const save = (p: Page) => p.locator('dialog').getByText('Salva', { exact: true }).click()
+const backup = async (p: Page) => {
+  const dl = p.waitForEvent('download')
+  await click(p, 'Backup completo')
+  return JSON.parse(await readFile(await (await dl).path(), 'utf8'))
+}
+const legacy = [
+  {
+    name: 'Mercoledì',
+    exercises: [{ name: 'Plank', preparationTime: 1, exerciseTime: 2, restTime: 1, cycles: 1 }],
+  },
+]
+test.beforeEach(async ({ page }) => {
+  page.setDefaultTimeout(4500)
+  page.on('pageerror', (err) => {
+    throw err
+  })
+  page.on('dialog', (d) => d.accept())
+})
+test('legacy migration once, timed player, history, import and export', async ({ page: p }) => {
+  await p.addInitScript((data) => localStorage.setItem('workouts', JSON.stringify(data)), legacy)
+  await p.goto('/')
+  await expect(p.locator('.hero h2')).toHaveText('Mercoledì')
+  await click(p, 'Inizia')
+  await click(p, 'Pausa')
+  await p.waitForTimeout(1200)
+  await expect(p.locator('.clock')).toHaveText('1')
+  await click(p, 'Riprendi')
+  await expect(p.locator('dialog')).toHaveCount(0, { timeout: 7000 })
+  await nav(p, 'Progressi')
+  await expect(p.getByText('Mercoledì')).toBeVisible()
+  await p.reload()
+  await nav(p, 'Sport')
+  await expect(p.locator('article')).toHaveCount(1)
+  const download = p.waitForEvent('download')
+  await click(p, 'Esporta allenamenti')
+  const file = await (await download).path()
+  await p.locator('input[type=file]').setInputFiles(file)
+  await expect(p.locator('article')).toHaveCount(2)
+  expect(await p.evaluate(() => JSON.parse(localStorage.workouts))).toEqual(legacy)
+  await p.locator('article').first().getByRole('button', { name: 'Avvia' }).click()
+  await click(p, 'Esci')
+  await expect(p.getByRole('dialog', { name: 'Uscire dall’allenamento?' })).toBeVisible()
+  await click(p, 'Esci')
+  await expect(p.locator('dialog')).toHaveCount(0)
+})
+test('both exit controls work in a preview that blocks native confirmations', async ({ page: p }) => {
+  await p.setViewportSize({ width: 320, height: 640 })
+  await p.route('**/preview', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<meta name="viewport" content="width=device-width">
+        <iframe width="300" height="590" sandbox="allow-scripts allow-same-origin" src="/"></iframe>`,
+    }),
+  )
+  await p.goto('/preview')
+  const app = p.frameLocator('iframe')
+  const tap = (name: string) => app.getByRole('button', { name, exact: true }).tap()
+  const confirmation = app.getByRole('dialog', { name: 'Uscire dall’allenamento?' })
+  await tap('Inizia')
+  await tap('Esci')
+  await expect(confirmation).toBeVisible()
+  await p.waitForTimeout(1200)
+  await tap('Annulla')
+  await expect(app.locator('.clock')).toHaveText('10')
+  await expect(app.locator('.clock')).toHaveText('9')
+  await tap('Esci')
+  await expect(confirmation).toBeVisible()
+  await tap('Esci')
+  await expect(app.locator('dialog')).toHaveCount(0)
+
+  await tap('Cambia tema')
+  await tap('Inizia')
+  await tap('Pausa')
+  await tap('Chiudi')
+  await expect(confirmation).toBeVisible()
+  await tap('Annulla')
+  await expect(app.getByRole('button', { name: 'Riprendi' })).toBeVisible()
+  await tap('Chiudi')
+  await expect(confirmation).toBeVisible()
+  await tap('Esci')
+  await expect(app.locator('dialog')).toHaveCount(0)
+  await app.getByRole('navigation').getByRole('button', { name: 'Progressi' }).tap()
+  await expect(app.getByText('Nessuna attività registrata.')).toBeVisible()
+})
+test('group, program, workout, scheduled manual set and progress', async ({ page: p }) => {
+  await p.goto('/')
+  await nav(p, 'Sport')
+  await click(p, 'Organizza')
+  await fill(p, 'Nome', 'Nuoto')
+  await click(p, 'Crea')
+  await click(p, 'Programmi')
+  await fill(p, 'Nome', 'Resistenza')
+  await p.getByRole('combobox', { name: 'Categoria', exact: true }).selectOption({ label: 'Nuoto' })
+  await click(p, 'Crea')
+  await click(p, 'Chiudi')
+  await click(p, 'Crea allenamento')
+  await fill(p, 'Nome', 'Vasche')
+  await p.getByRole('checkbox', { name: 'Resistenza' }).check()
+  await save(p)
+  await click(p, 'Aggiungi esercizio')
+  await fill(p, 'Esercizio', 'Stile libero')
+  await click(p, 'A ripetizioni')
+  await expect(p.locator('dialog input[name=preparationTime], dialog input[name=restTime]')).toHaveCount(
+    0,
+  )
+  await fill(p, 'Ripetizioni', '10')
+  await expect(p.getByLabel('Durata (s)')).toHaveCount(0)
+  await fill(p, 'Serie', '2')
+  await save(p)
+  await p.getByLabel('Categorie', { exact: true }).selectOption({ label: 'Nuoto' })
+  await click(p, 'Pianifica')
+  await p.locator('dialog button.primary').click()
+  await click(p, 'Avvia Vasche')
+  await expect(p.locator('.clock')).toHaveCount(0)
+  await click(p, 'Serie fatta')
+  await click(p, 'Esercizio fatto')
+  await expect(p.getByText('In programma')).toHaveCount(0)
+  await nav(p, 'Progressi')
+  await expect(p.getByText('Vasche')).toBeVisible()
+  await click(p, 'Aggiungi misura')
+  await fill(p, 'Peso (kg)', '72.5')
+  await save(p)
+  await expect(p.getByText('72.5 kg', { exact: true })).toBeVisible()
+  await nav(p, 'Profilo')
+  const db = await backup(p)
+  expect(db.sessions[0].exercises[0].reps).toBe(10)
+  expect(db.workouts[0].programs).toEqual([db.programs[0].id])
+})
+test('offline catalog, recipe, meal, water, backup/restore, language', async ({ page: p, context }) => {
+  await p.goto('/')
+  await p.evaluate(() => navigator.serviceWorker.ready.then(() => true))
+  await context.setOffline(true)
+  await p.reload()
+  await click(p, '+ 250 ml')
+  await nav(p, 'Alimentazione')
+  await click(p, 'Nuova ricetta')
+  await fill(p, 'Nome ricetta', 'Frullato')
+  await click(p, 'Aggiungi ingrediente')
+  await fill(p, 'Cerca alimento', 'banana')
+  await p.locator('.results button').first().click()
+  await fill(p, 'Quantità (g)', '200')
+  await save(p)
+  await fill(p, 'Peso finale (g), facoltativo', '200')
+  await save(p)
+  await click(p, 'Aggiungi Colazione')
+  await fill(p, 'Cerca alimento', 'Frullato')
+  await p.locator('.results button').first().click()
+  await save(p)
+  await expect(p.locator('.ring strong')).toHaveText('89')
+  await nav(p, 'Profilo')
+  const db = await backup(p)
+  expect(db.drinks[0].ml).toBe(250)
+  expect(db.foods[0].ingredients).toHaveLength(1)
+  await p.getByLabel('Lingua').selectOption('en')
+  await click(p, 'Light')
+  await expect(p.locator('main')).toHaveAttribute('aria-busy', 'false')
+  await p.reload()
+  await nav(p, 'Profile')
+  await expect(p.locator('html')).toHaveAttribute('data-theme', 'light')
+  await p
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'invalid.json', mimeType: 'application/json', buffer: Buffer.from('{}') })
+  await expect(p.getByRole('status')).toContainText('Invalid backup')
+  await p.locator('input[type=file]').setInputFiles({
+    name: 'backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(db)),
+  })
+  await expect(p.locator('html')).toHaveAttribute('lang', 'it')
+  await nav(p, 'Home')
+  await expect(p.locator('.ring strong')).toHaveText('89')
+})
+test('custom code, barcode lookup with simulated response and local reuse', async ({ page: p }) => {
+  await p.route('https://world.openfoodfacts.org/**', (r) =>
+    r.fulfill({
+      json: {
+        product: {
+          product_name: 'Yogurt test',
+          nutriments: { 'energy-kcal_100g': 80, proteins_100g: 7, carbohydrates_100g: 6, fat_100g: 3 },
+        },
+      },
+    }),
+  )
+  await p.goto('/')
+  await nav(p, 'Alimentazione')
+  await click(p, 'Scansiona')
+  await fill(p, 'Codice a barre', '8000000000002')
+  await click(p, 'Cerca su Open Food Facts')
+  await expect(p.getByLabel('Nome alimento')).toHaveValue('Yogurt test')
+  await save(p)
+  await save(p)
+  await expect(p.locator('.ring strong')).toHaveText('80')
+  await click(p, 'Scansiona')
+  await fill(p, 'Codice a barre', '8000000000002')
+  await click(p, 'Yogurt test')
+  await save(p)
+  await expect(p.locator('.ring strong')).toHaveText('160')
+})
+test('mobile and desktop layouts and local date navigation', async ({ page: p }) => {
+  await p.goto('/')
+  await click(p, '+ 500 ml')
+  await click(p, 'Giorno precedente')
+  await expect(p.locator('.waterLevel strong')).toHaveText('0')
+  await click(p, 'Oggi')
+  await expect(p.locator('.waterLevel strong')).toHaveText('500')
+  for (const width of [320, 360, 390, 430, 768, 881, 960, 1280]) {
+    await p.setViewportSize({ width, height: width === 768 ? 375 : 810 })
+    for (const name of ['Sport', 'Alimentazione', 'Progressi', 'Profilo', 'Home']) {
+      await nav(p, name)
+      expect(await p.evaluate(() => document.documentElement.scrollWidth), name + ' ' + width).toBe(
+        width,
+      )
+    }
+  }
+})
+test('ZXing reads an EAN-13 in a simulated camera stream', async ({ page: p }) => {
+  await p.addInitScript(() => {
+    // 4006381333931, EAN-13. A real decoder reads the bars from a video element.
+    const left = [
+      '0001101',
+      '0011001',
+      '0010011',
+      '0111101',
+      '0100011',
+      '0110001',
+      '0101111',
+      '0111011',
+      '0110111',
+      '0001011',
+    ]
+    const complement = (s: string) => Array.from(s, (b) => (b === '1' ? '0' : '1')).join('')
+    const code = '4006381333931'
+    const canvas = document.createElement('canvas')
+    canvas.width = 600
+    canvas.height = 300
+    const c = canvas.getContext('2d')!
+    let bits = '101'
+    for (let i = 1; i <= 6; i++) {
+      const v = left[Number(code[i])]
+      bits += 'LGLLGG'[i - 1] === 'L' ? v : complement(v).split('').reverse().join('')
+    }
+    bits += '01010'
+    for (let i = 7; i <= 12; i++) bits += complement(left[Number(code[i])])
+    bits += '101'
+    navigator.mediaDevices.getUserMedia = async () => {
+      const stream = canvas.captureStream(10)
+      const interval = setInterval(() => {
+        if (!stream.active) {
+          clearInterval(interval)
+          return
+        }
+        c.fillStyle = '#fff'
+        c.fillRect(0, 0, 600, 300)
+        c.fillStyle = '#000'
+        Array.from(bits, (b, i) => {
+          if (b === '1') c.fillRect(62 + i * 5, 32, 5, 220)
+        })
+      }, 100)
+      return stream
+    }
+  })
+  await p.goto('/')
+  await nav(p, 'Alimentazione')
+  await click(p, 'Scansiona')
+  await click(p, 'Apri fotocamera')
+  await expect(p.getByLabel('Codice a barre')).toHaveValue('4006381333931', { timeout: 8000 })
+  await expect(p.locator('video')).toHaveCount(0)
+})
+test('conflicting tabs never overwrite, account estimate, activity and goals', async ({
+  page: p,
+  context,
+}) => {
+  await p.goto('/')
+  await nav(p, 'Profilo')
+  const other = await context.newPage()
+  await other.goto('/')
+  await expect(other.locator('h1')).toBeVisible()
+  await click(p, 'Stima fabbisogno')
+  await fill(p, 'Età', '25')
+  await fill(p, 'Altezza (cm)', '165')
+  await fill(p, 'Peso (kg)', '60')
+  await click(p, 'Calcola')
+  await click(p, 'Usa come obiettivo calorico')
+  await nav(p, 'Home')
+  await expect(p.locator('.ring')).toContainText('1614')
+  await click(p, 'Registra attività')
+  await fill(p, 'Attività', 'Arrampicata')
+  await fill(p, 'Durata (min)', '60')
+  await save(p)
+  await expect(p.locator('.weekSummary')).toContainText('60 min')
+  await expect(p.locator('main')).toHaveAttribute('aria-busy', 'false')
+  await click(other, '+ 250 ml')
+  await expect(other.getByRole('alert')).toBeVisible()
+  await p.reload()
+  await expect(p.locator('.waterLevel strong')).toHaveText('0')
+})
+test('damaged legacy archive requires opt-in and keeps original rows', async ({ page: p }) => {
+  await p.addInitScript(
+    (data) => localStorage.setItem('workouts', JSON.stringify(data)),
+    [...legacy, { name: 'bad' }],
+  )
+  await p.goto('/')
+  await click(p, 'Continua con le schede valide')
+  await expect(p.locator('.hero h2')).toHaveText('Mercoledì')
+  expect(await p.evaluate(() => JSON.parse(localStorage.workouts))).toHaveLength(2)
+})
+test('edit and reorder exercises, then remove a workout without affecting another', async ({
+  page: p,
+}) => {
+  await p.goto('/')
+  await nav(p, 'Sport')
+  await click(p, 'Usa modello')
+  await click(p, 'Modifica Squat')
+  await fill(p, 'Carico (kg)', '14.5')
+  await fill(p, 'Note', 'Controllo')
+  await save(p)
+  await button(p, 'Sposta su').nth(1).click()
+  await expect(p.locator('.exerciseRow').first()).toContainText('14.5 kg')
+  await click(p, 'Elimina Squat')
+  await expect(p.locator('.exerciseRow')).toHaveCount(5)
+  await click(p, 'Crea allenamento')
+  await fill(p, 'Nome', 'Nuova')
+  await save(p)
+  await click(p, 'Elimina Nuova')
+  await expect(p.locator('article')).toHaveCount(1)
+  await expect(p.locator('main')).toHaveAttribute('aria-busy', 'false')
+  await p.reload()
+  await click(p, 'Dettagli')
+  await expect(p.locator('dialog')).not.toContainText('Squat')
+})
+test('weekly options, changing one day and deleting a series preserve completed activity', async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 320, height: 740 })
+  await p.goto('/')
+  await click(p, 'Cambia tema')
+  await nav(p, 'Sport')
+  await click(p, 'Nuovo piano')
+  const choose = (name: string, value: string) =>
+    p.getByRole('combobox', { name, exact: true }).selectOption(value)
+  await choose('Cosa vuoi fare?', 'mix')
+  await fill(p, 'Nome', 'Cardio')
+  await p.locator('textarea').fill('Nuoto, Bici')
+  await choose('Ripeti', 'weekly')
+  await click(p, 'Pianifica')
+  await nav(p, 'Home')
+  await click(p, 'Scegli')
+  await p.locator('dialog button').filter({ hasText: 'Bici' }).click()
+  await expect(p.locator('main')).toHaveAttribute('aria-busy', 'false')
+  await p.reload()
+  await click(p, 'Registra Bici')
+  await fill(p, 'Durata (min)', '30')
+  await save(p)
+  await expect(p.locator('.agenda')).toContainText('Bici')
+  await expect(p.locator('.agenda')).not.toContainText('Cardio')
+  await nav(p, 'Sport')
+  await click(p, 'Settimana successiva')
+  await click(p, 'Gestisci Cardio')
+  await click(p, 'Modifica solo questa data')
+  await choose('Cosa vuoi fare?', 'rest')
+  await save(p)
+  await expect(p.locator('.agenda')).toContainText('Riposo')
+  await click(p, 'Settimana successiva')
+  await click(p, 'Gestisci Cardio')
+  await click(p, 'Elimina')
+  await click(p, 'Elimina tutta la serie')
+  await click(p, 'Oggi')
+  await expect(p.locator('.agenda')).toContainText('Bici')
+  await expect(p.locator('.agenda')).not.toContainText('Cardio')
+  await click(p, 'Settimana precedente')
+  await expect(p.locator('.agenda')).toContainText('Nessuna attività svolta')
+})
+test('a recurring category can be completed directly from the library and edited as a series', async ({
+  page: p,
+}) => {
+  await p.goto('/')
+  await nav(p, 'Sport')
+  await click(p, 'Organizza')
+  await fill(p, 'Nome', 'Braccia')
+  await click(p, 'Crea')
+  await click(p, 'Chiudi')
+  await p.getByLabel('Categorie', { exact: true }).selectOption({ label: 'Braccia' })
+  await click(p, 'Crea allenamento')
+  await fill(p, 'Nome', 'Trazioni')
+  await save(p)
+  await click(p, 'Aggiungi esercizio')
+  await fill(p, 'Esercizio', 'Presa larga')
+  await click(p, 'Libero')
+  await save(p)
+  await click(p, 'Nuovo piano')
+  const choose = (name: string, value: string) =>
+    p.getByRole('combobox', { name, exact: true }).selectOption(value)
+  await choose('Cosa vuoi fare?', 'category')
+  await choose('Ripeti', 'weekly')
+  await p.locator('dialog button.primary').click()
+  await expect(p.locator('.agenda')).toContainText('Braccia')
+  await p.locator('article').getByRole('button', { name: 'Avvia', exact: true }).click()
+  await click(p, 'Esercizio fatto')
+  await expect(p.locator('.agendaItem')).toHaveCount(0)
+  await click(p, 'Settimana successiva')
+  await click(p, 'Gestisci Braccia')
+  await click(p, 'Modifica tutta la serie')
+  await choose('Come scegliere', 'rotation')
+  await save(p)
+  await expect(p.locator('.agendaItem')).toContainText('Trazioni')
+  await expect(p.locator('.agendaItem')).toContainText('Rotazione')
+  await click(p, 'Oggi')
+  await expect(p.locator('.agenda')).toContainText('Trazioni')
+})

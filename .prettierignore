@@ -1,0 +1,6 @@
+assets/
+dist/
+foods.json
+web/public/foods.json
+index.html
+sw.js

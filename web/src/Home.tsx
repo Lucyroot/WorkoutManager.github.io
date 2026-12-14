@@ -1,0 +1,97 @@
+import { useState } from 'react'
+import { Play, ChevronRight, Dumbbell, ListPlus, Plus } from 'lucide-react'
+import { Title, Modal, useApp } from './ui'
+import { sample } from './model'
+import { Stats, exerciseInfo } from './Sport'
+import { Energy, Water, Week } from './Summary'
+import { Activity } from './Activity'
+import { Agenda } from './Agenda'
+import { occurrences } from './planning'
+import { Landscape } from './Landscape'
+export function Home() {
+  const { t, db, go, day, run, today } = useApp()
+  const [detail, show] = useState(false),
+    [activity, log] = useState(false)
+  const suggest =
+    day === today &&
+    !db.pausedDays.includes(day) &&
+    !occurrences(db, day, today).length &&
+    !db.sessions.some((s) => s.day === day)
+  const personal = db.workouts.find((x) => x.exercises.length)
+  const w = personal ?? sample(t)
+  const start = () => {
+    show(false)
+    run({ workout: w })
+  }
+  return (
+    <>
+      <Title>
+        {day !== today
+          ? t('Riepilogo', 'Daily overview')
+          : db.profile.name
+            ? t('Ciao, ', 'Hello, ') + db.profile.name
+            : t('La mia giornata', 'My day')}
+      </Title>
+      {suggest ? (
+        <section className="hero">
+          <Landscape />
+          <div className="heroText">
+            <div className="kicker">
+              <Dumbbell />
+              {personal
+                ? t('Dalla tua raccolta', 'From your library')
+                : t('Allenamento suggerito', 'Suggested workout')}
+            </div>
+            <h2>{w.name}</h2>
+            <Stats w={w} />
+            <div className="actions">
+              <button className="primary" onClick={start} disabled={!w.exercises.length}>
+                <Play fill="currentColor" />
+                {t('Inizia', 'Start')}
+              </button>
+              <button className="glass" onClick={() => show(true)}>
+                {t('Dettagli', 'Details')}
+                <ChevronRight />
+              </button>
+            </div>
+          </div>
+        </section>
+      ) : (
+        <Agenda />
+      )}{' '}
+      <div className="summary">
+        <Energy add={() => go('nutrition', 'meal')} />
+        <Water />
+      </div>
+      <Week home />
+      <div className="actions">
+        <button onClick={() => go('sport', 'create')}>
+          <Plus />
+          {t('Crea allenamento', 'Create workout')}
+        </button>
+        <button onClick={() => log(true)}>
+          <ListPlus />
+          {t('Registra attività', 'Log activity')}
+        </button>
+      </div>
+      {detail && (
+        <Modal title={w.name} close={() => show(false)}>
+          {w.exercises.map((e, i) => (
+            <div className="line" key={i}>
+              <strong>
+                {i + 1}. {e.name}
+              </strong>
+              <small>{exerciseInfo(e, t)}</small>
+              <small>{e.notes}</small>
+            </div>
+          ))}
+          <button className="primary" onClick={start} disabled={!w.exercises.length}>
+            <Play />
+            {t('Inizia', 'Start')}
+          </button>
+        </Modal>
+      )}
+      {activity && <Activity close={() => log(false)} />}
+    </>
+  )
+}

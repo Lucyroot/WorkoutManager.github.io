@@ -1,0 +1,5 @@
+assets/** linguist-generated=true
+web/public/foods.json linguist-vendored=true
+foods.json linguist-generated=true
+index.html linguist-generated=true
+sw.js linguist-generated=true

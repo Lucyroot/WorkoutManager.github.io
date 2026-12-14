@@ -1,66 +1,16 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="it">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Workout Manager</title>
-    <link rel="stylesheet" href="styles.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101113">
+<meta name="description" content="Workout Manager · allenamenti, alimentazione e progressi">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>Workout Manager</title>
+  <script type="module" crossorigin src="./assets/index-DhDQuAcs.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CjP9f3x9.css">
 </head>
-<body>
-    <div class="container">
-        <header>
-            <h1><svg viewBox="0 0 42 32" aria-hidden="true"><path fill="currentColor" d="M0 4h9l5 14L19 4h8L17 29H9zm21 25L31 4h10L30 29z"/></svg>Workout Manager</h1>
-            <button id="exportWorkoutsBtn"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Export Workouts</button>
-            <input type="file" id="importWorkoutsInput" hidden>
-            <button id="importWorkoutsBtn"><svg viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>Import Workouts</button>
-        </header>
-        <section class="hero">
-            <svg class="terrain" viewBox="0 0 700 320" aria-hidden="true">
-                <defs>
-                    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
-                        <path d="M32 0H0V32" stroke="#ffffff20" fill="none"/>
-                    </pattern>
-                    <linearGradient id="sun" x2="0" y2="1">
-                        <stop stop-color="#d5ff62"/><stop offset="1" stop-color="#84b42a"/>
-                    </linearGradient>
-                    <path id="ridge" d="M0 290 Q110 282 174 225 T300 190 Q344 194 415 131 T519 112 Q546 133 578 126 T700 62"/>
-                    <g id="band">
-                        <use href="#ridge"/><use href="#ridge" y="9"/><use href="#ridge" y="18"/><use href="#ridge" y="27"/>
-                    </g>
-                </defs>
-                <rect width="700" height="320" fill="url(#grid)"/>
-                <circle cx="480" cy="134" r="95" fill="url(#sun)"/>
-                <path d="M0 310 280 150 355 176 422 137 520 163 700 47V320H0" fill="#435338"/>
-                <use href="#ridge" fill="#18201c" stroke="none"/>
-                <path d="M0 290 700 62V320H0" fill="#18201c"/>
-                <g stroke="#c1fb55" fill="none" stroke-width="1.3">
-                    <use href="#band"/><use href="#band" y="36" opacity=".8"/>
-                    <use href="#band" y="72" opacity=".65"/><use href="#band" y="108" opacity=".5"/>
-                    <use href="#band" y="144" opacity=".35"/><use href="#band" y="180" opacity=".2"/>
-                    <use href="#band" y="216" opacity=".1"/>
-                </g>
-            </svg>
-            <h2>Train at<br>your <em>pace.</em></h2>
-            <button id="createWorkoutBtn"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>Create Workout</button>
-        </section>
-        <h2 class="library">My workouts</h2>
-        <div id="workoutsContainer"></div>
-        <div class="empty">
-            <svg viewBox="0 0 48 48" aria-hidden="true"><g transform="rotate(-35 24 24)"><path d="M2 24h4m9 0h18m9 0h4M6 17v14m36-14v14"/><rect x="9" y="11" width="6" height="26" rx="2"/><rect x="33" y="11" width="6" height="26" rx="2"/></g></svg>
-            <h3>No workouts yet</h3>
-            Create your first workout or import a saved routine.
-        </div>
-    </div>
-
-    <div id="overlay" class="overlay">
-        <div class="overlay-content">
-            <h2 id="currentWorkoutName"></h2>
-            <h3 id="currentExerciseName"></h3>
-            <div id="timer"></div>
-            <button id="exitWorkoutBtn">Exit Workout</button>
-        </div>
-    </div>
-
-    <script src="script.js"></script>
-</body>
+<body><div id="root"></div></body>
 </html>
