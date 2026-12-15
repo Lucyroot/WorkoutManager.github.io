@@ -484,6 +484,7 @@ test('log a scheduled sheet plus squat sets from home as one session', async ({ 
   await click(p, 'Pianifica')
   await p.locator('dialog button.primary').click()
   await nav(p, 'Home')
+  await expect(p.locator('.agenda .landscape svg')).toBeVisible()
   await click(p, 'Già fatto oggi')
   await p.locator('.quickOption').filter({ hasText: 'In programma oggi' }).click()
   await fill(p, 'Cerca o scrivi un esercizio', 'Squat 3x10')
@@ -493,6 +494,13 @@ test('log a scheduled sheet plus squat sets from home as one session', async ({ 
   await expect(p.locator('.agendaItem')).toHaveCount(0)
   await expect(p.locator('.agenda')).toContainText('Mercoledì + Squat 3 × 10')
   await expect(p.locator('.agenda')).not.toContainText('0 s')
+  for (const width of [320, 1374]) {
+    await p.setViewportSize({ width, height: 900 })
+    await expect(p.locator('.agenda .landscape svg')).toBeVisible()
+    await expect(p.locator('.agenda')).toContainText('Attività svolte')
+    expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await click(p, 'Cambia tema')
+  }
   await nav(p, 'Profilo')
   const db = await backup(p)
   expect(db.sessions).toHaveLength(1)
