@@ -1370,3 +1370,46 @@ video {
 .quickSave label {
   font-size: 12px;
 }
+
+.agendaCover {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
+  background: #101912;
+  color: white;
+  padding: clamp(18px, 3vw, 32px);
+  display: grid;
+  align-content: center;
+  gap: 8px;
+  min-height: clamp(132px, 15vw, 174px);
+}
+.agendaCover h3 {
+  max-width: 57%;
+  font-size: clamp(22px, 3vw, 36px);
+  letter-spacing: -0.035em;
+  line-height: 1.12;
+}
+.agendaCover + .line {
+  border-top: 0;
+  padding-top: 0;
+}
+.card.agenda:has(.agendaCover) {
+  padding-top: 0;
+  padding-inline: 0;
+}
+.agenda:has(.agendaCover) > :not(.agendaCover, dialog) {
+  margin-inline: clamp(14px, 3vw, 26px);
+}
+@media (min-width: 720px) {
+  .agendaCover .landscape {
+    left: 22%;
+  }
+  .agendaCover .landscape svg {
+    width: 100%;
+    right: 0;
+  }
+  .agendaCover .landscape::after {
+    background: linear-gradient(90deg, #101912 1%, #101912eb 26%, transparent 64%);
+  }
+}

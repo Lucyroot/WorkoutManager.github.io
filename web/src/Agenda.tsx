@@ -1,3 +1,4 @@
+import { Landscape } from './Landscape'
 import { useMemo, useState } from 'react'
 import {
   CalendarDays,
@@ -251,9 +252,22 @@ export function Agenda({ planner = false }: { planner?: boolean }) {
             )}
         </>
       )}
-      <div className="row wrap">
+      <div className={planner ? 'row wrap' : 'agendaCover'}>
+        {!planner && <Landscape />}
+        {!planner && (
+          <div className="kicker">
+            {items.length ? <CalendarDays /> : done.length ? <Check /> : <Dumbbell />}
+            {items.length
+              ? t('In programma', 'On the schedule')
+              : done.length
+                ? t('Attività svolte', 'Completed activities')
+                : t('Agenda', 'Agenda')}
+          </div>
+        )}
         <h3>{fmt(day, lang, { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
-        {items.length > 0 && <small className="accent">{t('In programma', 'On the schedule')}</small>}
+        {planner && items.length > 0 && (
+          <small className="accent">{t('In programma', 'On the schedule')}</small>
+        )}
       </div>
       {paused && day >= today && (
         <div className="row wrap">
