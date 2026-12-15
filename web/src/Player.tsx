@@ -6,7 +6,7 @@ import { next, beep, stages, type Cursor } from './timer'
 import { id, iso } from './model'
 import { type Run, useApp, Modal } from './ui'
 export function Player({ run, close }: { run: Run; close: () => void }) {
-  const { db, t, update, notify } = useApp()
+  const { db, t, update, notify, setDay } = useApp()
   const [items, change] = useState(run.workout.exercises)
   const [adding, browse] = useState(false)
   const [position, setPosition] = useState(() => next(items)!)
@@ -40,7 +40,13 @@ export function Player({ run, close }: { run: Run; close: () => void }) {
         ],
       })
       close()
-      notify(t('Allenamento completato!', 'Workout complete!'))
+      setDay(iso())
+      notify(
+        t(
+          'Completato! Puoi aggiornare serie e sensazioni nell’agenda.',
+          'Done! Review sets and feedback in your agenda.',
+        ),
+      )
       return
     }
     s.last = items[dest.index][stages[dest.stage]]

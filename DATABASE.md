@@ -24,3 +24,13 @@ Il backup esclude la revisione tecnica e le credenziali. Il catalogo USDA viene 
 Il parser converte le vecchie voci con id, day e workout in regole singole. Le date vengono calcolate su richiesta. Ogni occorrenza è identificata dall’ID del piano e dalla data originaria. Una sessione completata salva questa chiave in slot e, per le schede, l’ID in workoutId. L’eliminazione della sessione rende nuovamente disponibile il piano se ancora valido. Gli avvii dalla raccolta vengono associati a una pianificazione esplicita o a un solo gruppo compatibile. Quando più gruppi sono compatibili, avvia dalla pianificazione per indicare quale completare.
 
 La rotazione usa l’ID delle schede, con il nome come riferimento per le sessioni precedenti alla migrazione. Le attività libere sono riconosciute dal nome. Rimuovere una categoria, un programma o una scheda rimuove i relativi piani diretti. Una selezione mista mantiene le alternative ancora disponibili.
+
+## Progressi
+
+Le estensioni della versione 2 sono facoltative. Prima di tornare a una versione precedente, esportare un backup completo. Una vecchia versione potrebbe scartare i campi che non riconosce.
+
+- `profile.personal` contiene data di nascita, sesso per la formula, altezza in cm, livello di attività, lavoro, esperienza, obiettivi e peso desiderato. Il peso misurato resta in `measurements`. Le altre circonferenze sono in cm e la massa grassa è in percentuale.
+- `exercise.movement` identifica un movimento attraverso copie e modifiche. I dati precedenti e gli esercizi senza identificatore usano il nome normalizzato. Le omonimie possono unire varianti diverse. Le rinomine precedenti a questa versione non sono ricostruibili.
+- `sessions[].exercises[].sets` conserva ripetizioni, kg, secondi e sforzo per singola serie. Quando mancano i dettagli si usano i valori della sessione ripetuti per il numero di serie. Correggere una sessione conserva la scheda originale.
+- `effort`, `fatigue` ed `energy` sono autovalutazioni da 1 a 10. I gruppi muscolari si separano con la virgola. I parametri sportivi numerici salvano nome, valore e unità. I nomi con prefisso @ identificano i parametri predefiniti. Il grado di arrampicata è testo libero.
+- Le statistiche si ricalcolano in locale. Gli obiettivi del profilo sono quelli attuali anche quando si osserva il passato. I report non sostituiscono il backup e contengono dati personali in chiaro.

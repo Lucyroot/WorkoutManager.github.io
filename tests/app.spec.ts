@@ -535,3 +535,147 @@ test('quick log standalone sets, reuse recent exercises and cancel', async ({ pa
   expect(db.sessions[0].exercises).toHaveLength(2)
   expect(db.sessions[0].exercises[0].kg).toBe(42.5)
 })
+
+test('personal details, per-set results, custom metrics and progress exports offline', async ({
+  page: p,
+  context,
+}) => {
+  await p.setViewportSize({ width: 320, height: 680 })
+  await p.goto('/')
+  await p.evaluate(() => navigator.serviceWorker.ready.then(() => true))
+  await p.reload()
+  await context.setOffline(true)
+  await nav(p, 'Profilo')
+  await click(p, 'Dati fisici e obiettivi')
+  await fill(p, 'Data di nascita', '1990-01-01')
+  await fill(p, 'Altezza (cm)', '180')
+  await fill(p, 'Peso obiettivo (kg)', '73')
+  await p.locator('dialog select[name=factor]').selectOption('1.55')
+  await p.getByLabel('Forza', { exact: true }).check()
+  await save(p)
+  await click(p, 'Stima fabbisogno')
+  await expect(p.getByLabel('Altezza (cm)')).toHaveValue('180')
+  await expect(p.locator('dialog select[name=factor]')).toHaveValue('1.55')
+  await click(p, 'Chiudi')
+  await nav(p, 'Home')
+  await click(p, 'Già fatto oggi')
+  await fill(p, 'Cerca o scrivi un esercizio', 'Squat 3x10 40kg')
+  await click(p, 'Registra oggi')
+  await click(p, 'Serie e sensazioni')
+  await p.locator('input[name="0-1r"]').fill('8')
+  await p.locator('input[name="0-1k"]').fill('50')
+  await p.locator('input[name="0-1e"]').fill('9')
+  await fill(p, 'Fatica muscolare', '7')
+  await fill(p, 'Sforzo', '8')
+  await fill(p, 'Gruppi muscolari', 'Gambe')
+  await p.locator('dialog select').selectOption('gym')
+  await click(p, 'Parametro personalizzato')
+  await fill(p, 'Parametro', 'Salti')
+  await fill(p, 'Valore', '15')
+  await save(p)
+  await expect(p.locator('main')).toHaveAttribute('aria-busy', 'false')
+  await p.reload()
+  await nav(p, 'Progressi')
+  await click(p, 'Corpo')
+  await click(p, 'Aggiungi misura')
+  await fill(p, 'Peso (kg)', '75')
+  await fill(p, 'Braccio (cm)', '35')
+  await save(p)
+  await click(p, 'Prestazioni')
+  await expect(p.locator('.insightGrid')).toContainText('1200 kg')
+  await expect(p.locator('main')).toContainText('Salti')
+  await click(p, 'Previsioni')
+  await expect(p.locator('main')).toContainText('Dati insufficienti')
+  const excel = p.waitForEvent('download')
+  await click(p, 'Esporta periodo · Excel')
+  const file = await excel
+  expect(file.suggestedFilename()).toMatch(/xlsx$/)
+  expect((await readFile(await file.path())).subarray(0, 2).toString()).toBe('PK')
+  const csv = p.waitForEvent('download')
+  await click(p, 'Esporta periodo · CSV')
+  expect(await readFile(await (await csv).path(), 'utf8')).toContain('"8";"50";"0";"9"')
+  await nav(p, 'Profilo')
+  const db = await backup(p)
+  expect(db.profile.personal.targets).toEqual(['strength'])
+  expect(db.measurements[0].arms).toBe(35)
+  expect(db.sessions[0].exercises[0].sets[1]).toMatchObject({ reps: 8, kg: 50, effort: 9 })
+  expect(db.sessions[0].metrics[0].name).toBe('Salti')
+})
+
+test('date filters, bilingual projections and missing diary days', async ({ page: p }) => {
+  await p.goto('/')
+  await nav(p, 'Profilo')
+  const db = await backup(p)
+  const date = (i: number) => new Date(Date.UTC(2025, 9, i)).toISOString().slice(0, 10)
+  for (let i = 0; i < 5; i++) {
+    const day = date(1 + i * 7)
+    db.measurements.push({ id: 'm' + i, day, kg: 80 - i * 0.5, waist: 0 })
+    db.sessions.push({
+      id: 's' + i,
+      day,
+      name: 'Gym',
+      seconds: 1200,
+      km: 0,
+      notes: '',
+      exercises: [
+        {
+          name: 'Press',
+          cycles: 2,
+          exerciseTime: 0,
+          preparationTime: 0,
+          restTime: 0,
+          kg: 50 + i,
+          reps: 8,
+        },
+      ],
+    })
+  }
+  db.drinks = [{ id: 'd', day: date(29), ml: 500 }]
+  db.profile.lang = 'en'
+  db.profile.theme = 'light'
+  await p.locator('input[type=file]').setInputFiles({
+    name: 'demo.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(db)),
+  })
+  await nav(p, 'Progress')
+  await fill(p, 'Date', date(29))
+  await expect(p.locator('main')).toContainText('500 / 2000 ml')
+  await click(p, 'Forecasts')
+  await expect(p.locator('main')).toContainText('75 – 77 kg')
+  await expect(p.locator('main')).toContainText('55.5 – 60.5 kg')
+  await p.getByLabel('Period', { exact: true }).selectOption('7')
+  await expect(p.locator('main')).toContainText('Insufficient')
+  await p.getByLabel('Period', { exact: true }).selectOption('0')
+  for (const w of [320, 1280]) {
+    await p.setViewportSize({ width: w, height: 820 })
+    for (const tab of ['Overview', 'Body', 'Performance', 'Nutrition', 'Forecasts']) {
+      await p.locator('.progressTabs').getByText(tab, { exact: true }).click()
+      expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    }
+  }
+})
+
+test('climbing metrics and meal totals only use logged days', async ({ page: p }) => {
+  await p.goto('/')
+  await click(p, 'Registra attività')
+  await fill(p, 'Attività', 'Arrampicata')
+  await fill(p, 'Durata (min)', '90')
+  await save(p)
+  await click(p, 'Serie e sensazioni')
+  await fill(p, 'Grado', '6a')
+  await fill(p, 'Tentativi', '8')
+  await fill(p, 'Vie completate', '5')
+  await fill(p, 'Tempo attivo min', '30')
+  await save(p)
+  await nav(p, 'Progressi')
+  await click(p, 'Prestazioni')
+  await expect(p.locator('main')).toContainText('6a')
+  await expect(p.locator('main')).toContainText('Vie completate')
+  await p.locator('.progressTabs').getByText('Alimentazione').click()
+  await expect(p.locator('main')).toContainText('Nessun pasto registrato')
+  await nav(p, 'Profilo')
+  const db = await backup(p)
+  expect(db.sessions[0].sport).toBe('climb')
+  expect(db.sessions[0].metrics.map((m: { value: number }) => m.value)).toEqual([8, 5, 30])
+})

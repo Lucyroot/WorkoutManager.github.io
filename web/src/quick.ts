@@ -24,7 +24,11 @@ export function parseQuickExercise(input: string): Exercise | undefined {
 
 export function quickExercises(db: DB) {
   const seen = new Map<string, Exercise>()
-  function add(e: Exercise) {
+  function add(e: Exercise & { sets?: unknown }) {
+    if (e.sets) {
+      const { sets, ...base } = e
+      e = base
+    }
     const key = JSON.stringify(e)
     if (!seen.has(key)) seen.set(key, e)
   }

@@ -1,3 +1,4 @@
+import { SessionDetails } from './SessionDetails'
 import { Landscape } from './Landscape'
 import { useMemo, useState } from 'react'
 import {
@@ -279,9 +280,13 @@ export function Agenda({ planner = false }: { planner?: boolean }) {
       )}
       {done.map((s) => (
         <div key={s.id} className="row line">
-          <strong>
-            <Check className="accent" /> {s.name}
-          </strong>
+          <div className="grow">
+            <strong>
+              <Check className="accent" /> {s.name}
+            </strong>
+            <br />
+            <SessionDetails session={s} />
+          </div>
           {s.seconds > 0 && (
             <small>{s.seconds < 60 ? s.seconds + ' s' : Math.round(s.seconds / 60) + ' min'}</small>
           )}
