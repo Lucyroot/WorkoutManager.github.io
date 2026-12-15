@@ -8,6 +8,7 @@ Lo schema Zod in web/src/model.ts definisce il formato del backup completo. Le d
 | --- | --- |
 | profile | Nome, lingua, tema, obiettivi per kcal, macro in grammi, acqua in ml e sessioni per settimana |
 | categories, programs | Ogni programma può avere una categoria. Eliminare un gruppo rimuove i collegamenti e conserva le schede |
+| library | Esercizi indipendenti con ID e obiettivo facoltativo (focus). I backup precedenti partono con una libreria vuota. Schede e sessioni conservano copie. |
 | workouts | Categoria diretta facoltativa, più ID di programma e lista ordinata di esercizi. cycles indica le serie |
 | schedule | Regola con inizio, fine opzionale, frequenza, intervallo, giorni della settimana, destinazione, eccezioni e scelte per data |
 | sessions | Nome, esercizi e carichi al completamento, durata, km e note. Le modifiche successive alla scheda non riscrivono lo storico |

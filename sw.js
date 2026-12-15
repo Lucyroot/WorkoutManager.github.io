@@ -1,7 +1,7 @@
 // Cache only the app shell. Account requests and product lookups never enter this cache.
 const prefix = 'wm-static-' + self.registration.scope + '-'
-const version = prefix + '45eccf991bc067cf'
-const files = ["./Manrope-LICENSE.txt","./assets/Sync-DvG7lBNv.js","./assets/esm-xPCZGp2m.js","./assets/index-CjP9f3x9.css","./assets/index-DhDQuAcs.js","./assets/manrope-cyrillic-wght-normal-DfGDO6bq.woff2","./assets/manrope-greek-wght-normal-DYTlBpHj.woff2","./assets/manrope-latin-ext-wght-normal-C-cYlMBm.woff2","./assets/manrope-latin-wght-normal-B6Sd7_ZV.woff2","./assets/manrope-vietnamese-wght-normal-CYN2vEce.woff2","./foods.json","./icon-192.png","./icon-512.png","./icon.svg","./index.html","./manifest.webmanifest"]
+const version = prefix + '6aeb9f69b2f600e3'
+const files = ["./Manrope-LICENSE.txt","./assets/Sync-CBYC3ZHj.js","./assets/esm-xPCZGp2m.js","./assets/index-CjP9f3x9.css","./assets/index-DqVKT-YE.js","./assets/manrope-cyrillic-wght-normal-DfGDO6bq.woff2","./assets/manrope-greek-wght-normal-DYTlBpHj.woff2","./assets/manrope-latin-ext-wght-normal-C-cYlMBm.woff2","./assets/manrope-latin-wght-normal-B6Sd7_ZV.woff2","./assets/manrope-vietnamese-wght-normal-CYN2vEce.woff2","./foods.json","./icon-192.png","./icon-512.png","./icon.svg","./index.html","./manifest.webmanifest"]
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches

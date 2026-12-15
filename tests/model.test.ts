@@ -66,3 +66,11 @@ test('vault requires the right passphrase and rejects corrupt data', async () =>
   await assert.rejects(openVault(blob, 'wrong password'))
   await assert.rejects(openVault(blob.slice(0, -8), secret))
 })
+test('previous backups default to an empty exercise library', () => {
+  const { library, ...previous } = empty('it')
+  assert.deepEqual(parseBackup(previous).library, [])
+  const exercise = { ...legacy(old)[0].exercises[0], focus: 'Yoga' }
+  const row = { exercise, id: 'one' }
+  assert.deepEqual(parseBackup({ ...previous, library: [row] }).library, [row])
+  assert.throws(() => parseBackup({ ...previous, library: [row, row] }))
+})
