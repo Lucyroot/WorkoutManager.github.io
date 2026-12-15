@@ -9,6 +9,7 @@ const secs = z.int().min(0).max(86400)
 const exercise = z.object({
   name: text,
   focus: text.optional(),
+  movement: z.string().min(1).max(1600).optional(),
   preparationTime: secs,
   exerciseTime: secs,
   restTime: secs,
@@ -41,8 +42,34 @@ export const meals = ['breakfast', 'lunch', 'dinner', 'snack'] as const
 const log = item.extend({ id: key, day, meal: z.enum(meals) })
 export type Log = z.infer<typeof log>
 const group = z.object({ id: key, name: text })
+const rating = z.int().min(1).max(10).optional()
+const setResult = z.object({
+  reps: z.int().min(0).max(10000),
+  kg: amount,
+  effort: rating,
+  seconds: secs,
+})
+const actual = exercise.extend({ sets: z.array(setResult).min(1).max(999).optional() })
+const metric = z.object({ name: text, unit: z.string().max(40), value: amount })
+export type SetResult = z.infer<typeof setResult>
+export type Metric = z.infer<typeof metric>
+export type Session = DB['sessions'][number]
+export const dimensions = ['waist', 'chest', 'arms', 'thighs', 'hips', 'fat'] as const
+const personal = z.object({
+  born: day.optional(),
+  sex: z.enum(['m', 'f']).optional(),
+  cm: amount.optional(),
+  factor: amount.optional(),
+  work: key.optional(),
+  experience: key.optional(),
+  targets: z.array(
+    z.enum(['loss', 'muscle', 'maintain', 'strength', 'endurance', 'mobility', 'sport', 'health']),
+  ),
+  targetKg: amount.positive().optional(),
+})
 const profile = z.object({
   name: z.string().max(100),
+  personal: personal.optional(),
   theme: z.enum(['light', 'dark']),
   lang: z.enum(['it', 'en']),
   goals: macros,
@@ -64,7 +91,16 @@ const schema = z.object({
       seconds: amount,
       slot: z.string().max(120).optional(),
       workoutId: key.optional(),
-      exercises: z.array(exercise),
+      exercises: z.array(actual),
+      effort: rating,
+      fatigue: rating,
+      energy: rating,
+      muscles: z.string().max(500).optional(),
+      sport: text.optional(),
+      metrics: z.array(metric).optional(),
+      grade: z.string().max(80).optional(),
+      quickSheet: text.optional(),
+      quickCount: z.int().min(0).optional(),
       km: amount,
       notes: z.string().max(4000),
     }),
@@ -72,7 +108,19 @@ const schema = z.object({
   foods: z.array(food),
   logs: z.array(log),
   drinks: z.array(z.object({ id: key, day, ml: amount.positive() })),
-  measurements: z.array(z.object({ id: key, day, kg: amount.positive(), waist: amount })),
+  measurements: z.array(
+    z.object({
+      id: key,
+      day,
+      kg: amount.positive(),
+      waist: amount,
+      chest: amount.optional(),
+      arms: amount.optional(),
+      thighs: amount.optional(),
+      hips: amount.optional(),
+      fat: amount.max(100).optional(),
+    }),
+  ),
 })
 export type DB = z.infer<typeof schema>
 export function parseBackup(value: unknown) {
@@ -173,16 +221,24 @@ export function duration(w: Workout) {
     0,
   )
 }
-export type Plan = 'free' | 'pro'
+export type Plan = 'free' | 'plus' | 'pro'
+export const currentPlan: Plan = 'free'
 export const features = {
   sport: 'free',
   nutrition: 'free',
   progress: 'free',
+  body: 'free',
+  performance: 'free',
+  foodInsights: 'free',
+  forecasts: 'free',
+  reports: 'free',
+  recovery: 'free',
   sync: 'free',
   ai: 'pro',
-} as const
-export const available = (key: keyof typeof features, plan: Plan) =>
-  key !== 'ai' && (features[key] === 'free' || plan === 'pro')
+} as const satisfies Record<string, Plan>
+const rank = { free: 0, plus: 1, pro: 2 }
+export const available = (key: keyof typeof features, plan: Plan = currentPlan) =>
+  key !== 'ai' && rank[plan] >= rank[features[key]]
 export type T = (it: string, en: string) => string
 // A third locale can add a dictionary keyed by the English strings.
 export function translator(lang: string, extra: Record<string, string> = {}): T {

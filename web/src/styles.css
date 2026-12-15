@@ -1413,3 +1413,209 @@ video {
     background: linear-gradient(90deg, #101912 1%, #101912eb 26%, transparent 64%);
   }
 }
+
+.progressTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  background: var(--card);
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.progressTabs button {
+  flex: 1 0 auto;
+  padding: 7px 12px;
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+}
+.progressTabs [aria-pressed='true'] {
+  color: #142009;
+  background: var(--lime);
+}
+.period select {
+  width: auto;
+  min-width: 132px;
+  background: var(--card);
+}
+.period strong {
+  font-size: 14px;
+}
+.insightCards {
+  align-items: start;
+}
+.insightGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 10px;
+}
+.insightGrid > *,
+.plot {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  text-align: left;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+}
+.insightGrid b,
+.plot b {
+  font-weight: 800;
+  font-size: clamp(20px, 2.4vw, 27px);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.insightGrid [aria-pressed='true'] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, var(--card));
+}
+.insightGrid [aria-pressed='true'] b,
+.plot b {
+  color: var(--accent);
+}
+.plot svg {
+  width: 100%;
+  height: 100px;
+}
+.plot input {
+  padding: 0;
+  min-height: 32px;
+  cursor: pointer;
+  accent-color: var(--accent);
+  margin: 0;
+}
+.plot .row {
+  gap: 6px;
+}
+.setEditor {
+  padding: 4px 12px;
+  background: var(--bg);
+  border-radius: 14px;
+}
+.setEditor > button {
+  margin: 12px 0;
+}
+.sessionDetails.link {
+  font-size: 13px;
+  min-height: 36px;
+}
+@media (min-width: 881px) {
+  .insightCards .insightGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .progressTabs button {
+    font-size: 13px;
+    padding: 7px 9px;
+  }
+  .insightGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .insightGrid > *,
+  .plot {
+    padding: 11px;
+  }
+  .insightGrid small {
+    font-size: 12px;
+  }
+  .period select {
+    flex-grow: 1;
+  }
+}
+@media print {
+  :root,
+  :root[data-theme='light'] {
+    --bg: #fff;
+    --card: #fff;
+    --text: #111;
+    --muted: #333;
+    --accent: #325b00;
+    --line: #aaa;
+    color-scheme: light;
+  }
+  header,
+  nav,
+  .reportActions,
+  .datePicker,
+  .sessionDetails,
+  .period select,
+  .progressTabs button[aria-pressed='false'],
+  .plot input,
+  .card .icon,
+  .card .link,
+  .toast {
+    display: none !important;
+  }
+  .stack,
+  .card.stack,
+  .insightCards {
+    gap: 9px;
+  }
+  .insightCards,
+  .insightCards > .stack,
+  main.shell,
+  .period + .stack {
+    display: block;
+  }
+  main.shell > *,
+  .insightCards .card,
+  .period + .stack > section {
+    margin-bottom: 10px;
+  }
+  .card {
+    padding: 12px;
+  }
+  .card h2,
+  .card h3 {
+    break-after: avoid;
+  }
+  .insightGrid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .insightGrid > *,
+  .plot {
+    padding: 8px;
+  }
+  .plot svg {
+    height: 70px;
+  }
+  .period,
+  .progressTabs,
+  .card label,
+  .plot,
+  .insightGrid,
+  .line {
+    break-inside: avoid;
+  }
+  main.shell {
+    padding: 0;
+    width: 100%;
+  }
+  .card select {
+    appearance: none;
+    padding: 4px;
+    min-height: 28px;
+  }
+  .card .line {
+    padding-top: 6px;
+  }
+  .splitBar {
+    print-color-adjust: exact;
+  }
+}
+.splitBar {
+  display: flex;
+  gap: 3px;
+  height: 12px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.progressTabs button {
+  transition: transform 0.15s;
+}

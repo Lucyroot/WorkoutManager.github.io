@@ -1,3 +1,5 @@
+import { Personal } from './Personal'
+import { ageAt } from './analytics'
 import { useRef, useState, lazy, Suspense } from 'react'
 import {
   Target,
@@ -10,19 +12,24 @@ import {
   Moon,
   Sun,
 } from 'lucide-react'
-import { parseBackup, maintenance, nutrients, available, type Plan } from './model'
+import { parseBackup, maintenance, nutrients, available, currentPlan } from './model'
 import { Form, Modal, n, NumberBox, Field, Title, useApp, useLabels, val } from './ui'
 import { download } from './storage'
 const Sync = lazy(() => import('./Sync'))
 function CalculatorForm({ close }: { close: () => void }) {
-  const { db, t, update } = useApp()
+  const { db, t, update, today } = useApp()
+  const p = db.profile.personal
+  const kg = db.measurements
+    .filter((m) => m.day <= today)
+    .sort((a, b) => a.day.localeCompare(b.day))
+    .at(-1)?.kg
   const [result, set] = useState(0)
   return (
     <Modal title={t('Fabbisogno indicativo', 'Estimated energy needs')} close={close}>
       <p>
         {t(
-          'Stima del mantenimento per adulti con formula Mifflin–St Jeor. Non adatta in gravidanza o allattamento. I dati del calcolo non vengono salvati.',
-          'Maintenance estimate for adults with the Mifflin–St Jeor equation. Not suitable during pregnancy or breastfeeding. Calculation inputs are not stored.',
+          'Stima del mantenimento per adulti con formula Mifflin–St Jeor. Non adatta in gravidanza o allattamento. Le modifiche fatte qui non cambiano il profilo.',
+          'Maintenance estimate for adults with the Mifflin–St Jeor equation. Not suitable during pregnancy or breastfeeding. Changes here do not affect your profile.',
         )}
       </p>
       <Form
@@ -33,17 +40,31 @@ function CalculatorForm({ close }: { close: () => void }) {
       >
         <div onChange={() => set(0)} className="stack">
           <div className="two">
-            <NumberBox name="age" label={t('Età', 'Age')} min={18} max={100} />
+            <NumberBox
+              name="age"
+              defaultValue={p?.born ? ageAt(p.born, today) : undefined}
+              label={t('Età', 'Age')}
+              min={18}
+              max={100}
+            />
             <label>
               {t('Sesso per la formula', 'Formula sex')}
-              <select name="sex">
+              <select name="sex" defaultValue={p?.sex}>
                 <option value="f">{t('Donna', 'Female')}</option>
                 <option value="m">{t('Uomo', 'Male')}</option>
               </select>
             </label>
-            <NumberBox name="kg" step="any" min={30} max={350} label={t('Peso (kg)', 'Weight (kg)')} />
+            <NumberBox
+              name="kg"
+              defaultValue={kg}
+              step="any"
+              min={30}
+              max={350}
+              label={t('Peso (kg)', 'Weight (kg)')}
+            />
             <NumberBox
               name="cm"
+              defaultValue={p?.cm}
               step="any"
               min={120}
               max={240}
@@ -52,7 +73,7 @@ function CalculatorForm({ close }: { close: () => void }) {
           </div>
           <label>
             {t('Attività fisica', 'Activity level')}
-            <select name="factor">
+            <select name="factor" defaultValue={p?.factor}>
               <option value="1.2">{t('Sedentaria', 'Sedentary')}</option>
               <option value="1.375">{t('Leggera', 'Light')}</option>
               <option value="1.55">{t('Moderata', 'Moderate')}</option>
@@ -86,7 +107,7 @@ export function Profile() {
     labels = useLabels(),
     upload = useRef<HTMLInputElement>(null)
   const [calc, show] = useState(false)
-  const plan: Plan = 'free'
+  const plan = currentPlan
   const change = (x: Partial<typeof p>) => update({ profile: { ...p, ...x } })
   const cloud = Boolean(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY)
   async function restore(file: File) {
@@ -159,6 +180,7 @@ export function Profile() {
                 required={false}
               />
             </Form>
+            <Personal />
           </section>
           <section className="card stack">
             <h2>

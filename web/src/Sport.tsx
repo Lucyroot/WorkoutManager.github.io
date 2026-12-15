@@ -1,3 +1,4 @@
+import { identify, movementKey } from './analytics'
 import { QuickLog } from './QuickLog'
 import { Activity } from './Activity'
 import { Agenda } from './Agenda'
@@ -53,7 +54,7 @@ function EditExercise({
   save: (v: Exercise) => void
   close: () => void
 }) {
-  const { t } = useApp()
+  const { t, db } = useApp()
   const [mode, choose] = useState(!item || item.exerciseTime ? 'time' : item.reps ? 'reps' : 'free')
   const timed = mode === 'time'
   return (
@@ -67,6 +68,7 @@ function EditExercise({
             reps = n(d, 'reps')
           save({
             name: val(d, 'name'),
+            movement: item ? movementKey(item) : identify(db, val(d, 'name')),
             focus: val(d, 'focus') || undefined,
             exerciseTime,
             reps,

@@ -1,3 +1,4 @@
+import { identify, norm } from './analytics'
 import { useMemo, useState } from 'react'
 import { CheckCheck, Plus, X, Dumbbell, Check } from 'lucide-react'
 import { useApp, Modal, NumberBox } from './ui'
@@ -56,6 +57,13 @@ function LogToday({ close }: { close: () => void }) {
   function save() {
     const extra = pending ? [...extras, pending] : extras
     if (!sheet && !extra.length) return
+    const movements = new Map<string, string>()
+    const exercises = extra.map((e) => {
+      const key = norm(e.name)
+      const movement = e.movement ?? movements.get(key) ?? identify(db, e.name)
+      movements.set(key, movement)
+      return { ...e, movement }
+    })
     const name = [sheet?.name, ...extra.map(quickLabel)].filter(Boolean).join(' + ').slice(0, 500)
     update({
       sessions: [
@@ -64,12 +72,14 @@ function LogToday({ close }: { close: () => void }) {
           id: id(),
           day: today,
           workoutId: sheet?.id,
+          quickSheet: sheet?.name,
+          quickCount: sheet?.exercises.length,
           slot,
           name,
           seconds: Number(minutes) * 60,
           km: 0,
           notes: '',
-          exercises: [...(sheet?.exercises ?? []), ...extra],
+          exercises: [...(sheet?.exercises ?? []), ...exercises],
         },
       ],
     })
