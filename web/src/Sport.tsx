@@ -1,3 +1,4 @@
+import { QuickLog } from './QuickLog'
 import { Activity } from './Activity'
 import { Agenda } from './Agenda'
 import { PlanEditor } from './PlanEditor'
@@ -450,6 +451,7 @@ export function Sport() {
   return (
     <>
       <Title>{t('Sport', 'Sport')}</Title>
+      <QuickLog />
       <div className="actions">
         <button className="primary" onClick={() => edit(null)}>
           <Plus />
