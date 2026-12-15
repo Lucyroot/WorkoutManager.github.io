@@ -1,3 +1,4 @@
+import { QuickLog } from './QuickLog'
 import { useState } from 'react'
 import { Play, ChevronRight, Dumbbell, ListPlus, Plus } from 'lucide-react'
 import { Title, Modal, useApp } from './ui'
@@ -32,6 +33,7 @@ export function Home() {
             ? t('Ciao, ', 'Hello, ') + db.profile.name
             : t('La mia giornata', 'My day')}
       </Title>
+      <QuickLog />
       {suggest ? (
         <section className="hero">
           <Landscape />

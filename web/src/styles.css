@@ -1323,3 +1323,50 @@ video {
   border: 1px dashed var(--orange);
   color: var(--orange);
 }
+
+.quickLaunch {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--card));
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
+}
+.quickLog.stack {
+  gap: 10px;
+}
+.quickPicked {
+  background: var(--bg);
+  border-left: 3px solid var(--accent);
+  border-radius: 12px;
+  padding: 8px 10px;
+}
+.quickPicked .row + .row {
+  margin-top: 6px;
+}
+.quickOption {
+  text-align: left;
+  justify-content: flex-start;
+  padding-inline: 12px;
+}
+.quickOption span {
+  flex: 1;
+}
+.quickOption svg {
+  color: var(--accent);
+}
+.quickSave {
+  position: sticky;
+  bottom: 0;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  padding-block: 10px;
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: 10px;
+  align-items: end;
+}
+.quickSave button {
+  min-height: 47px;
+  padding-inline: 8px;
+}
+.quickSave label {
+  font-size: 12px;
+}

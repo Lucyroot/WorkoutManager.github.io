@@ -8,6 +8,7 @@ const amount = z.number().min(0).max(1e8)
 const secs = z.int().min(0).max(86400)
 const exercise = z.object({
   name: text,
+  focus: text.optional(),
   preparationTime: secs,
   exerciseTime: secs,
   restTime: secs,
@@ -53,6 +54,7 @@ const schema = z.object({
   profile,
   categories: z.array(group),
   programs: z.array(group.extend({ category: key.nullable() })),
+  library: z.array(z.object({ id: key, exercise })).default([]),
   workouts: z.array(workout),
   schedule: scheduleSchema,
   pausedDays: z.array(day).default([]),
@@ -78,6 +80,7 @@ export function parseBackup(value: unknown) {
   for (const rows of [
     db.categories,
     db.programs,
+    db.library,
     db.workouts,
     db.schedule,
     db.sessions,
@@ -121,6 +124,7 @@ export function empty(lang: 'it' | 'en'): DB {
     },
     categories: [],
     programs: [],
+    library: [],
     workouts: [],
     schedule: [],
     pausedDays: [],

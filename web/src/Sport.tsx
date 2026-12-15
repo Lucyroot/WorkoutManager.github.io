@@ -1,3 +1,4 @@
+import { QuickLog } from './QuickLog'
 import { Activity } from './Activity'
 import { Agenda } from './Agenda'
 import { PlanEditor } from './PlanEditor'
@@ -66,6 +67,7 @@ function EditExercise({
             reps = n(d, 'reps')
           save({
             name: val(d, 'name'),
+            focus: val(d, 'focus') || undefined,
             exerciseTime,
             reps,
             cycles: n(d, 'cycles'),
@@ -98,6 +100,13 @@ function EditExercise({
           name="name"
           defaultValue={item?.name}
           placeholder="Squat"
+        />
+        <Field
+          name="focus"
+          required={false}
+          defaultValue={item?.focus}
+          label={t('Obiettivo o gruppo', 'Focus or group')}
+          placeholder={t('Yoga · Apertura petto', 'Yoga · Chest opening')}
         />
         <div className="two">
           <NumberBox
@@ -289,9 +298,112 @@ export function exerciseInfo(e: Exercise, t: ReturnType<typeof useApp>['t']) {
     .join(' · ')
 }
 
+export function ExerciseLibrary({
+  close,
+  select,
+}: {
+  close: () => void
+  select?: (e: Exercise) => void
+}) {
+  const { db, update, t, run } = useApp()
+  const [query, search] = useState('')
+  const [editor, edit] = useState<{ id?: string; exercise?: Exercise }>()
+  const [removing, remove] = useState('')
+  if (editor)
+    return (
+      <EditExercise
+        item={editor.exercise}
+        close={() => edit(undefined)}
+        save={(exercise) => {
+          const entry = { id: editor.id ?? id(), exercise }
+          update({ library: [entry, ...db.library.filter((x) => x.id !== entry.id)] })
+          edit(undefined)
+          if (select) select(exercise)
+          else search('')
+        }}
+      />
+    )
+  const seen = new Set(db.library.map((x) => JSON.stringify(x.exercise)))
+  const entries = db.library.map((x) => ({ ...x, source: '' }))
+  for (const w of db.workouts)
+    for (const exercise of w.exercises) {
+      const key = JSON.stringify(exercise)
+      if (seen.has(key)) continue
+      seen.add(key)
+      entries.push({ id: '', source: w.name, exercise })
+    }
+  const results = entries.filter(({ exercise: e, source }) =>
+    [e.name, e.focus, source].join(' ').toLowerCase().includes(query.trim().toLowerCase()),
+  )
+  return (
+    <Modal title={t('Libreria esercizi', 'Exercise library')} close={close}>
+      <button className="primary" onClick={() => edit({})}>
+        <Plus />
+        {t('Nuovo esercizio', 'New exercise')}
+      </button>
+      <Field
+        label={t('Cerca per nome o obiettivo', 'Search by name or focus')}
+        value={query}
+        onChange={(ev) => search(ev.target.value)}
+        required={false}
+      />
+      <small>
+        {t(
+          'Le schede usano copie indipendenti. Puoi salvare in libreria anche gli esercizi delle tue schede.',
+          'Workouts use independent copies. You can also save exercises from your workouts to the library.',
+        )}
+      </small>
+      {!results.length && <p>{t('Nessun esercizio trovato', 'No exercises found')}</p>}
+      {results.map(({ exercise: e, id: key, source }, i) => (
+        <div className="line stack" key={key || i}>
+          <div>
+            <strong>{e.name}</strong>
+            <small>{[e.focus, source, exerciseInfo(e, t)].filter(Boolean).join(' · ')}</small>
+          </div>
+          <div className="row wrap">
+            <button
+              onClick={() => {
+                if (select) select(e)
+                else {
+                  close()
+                  run({
+                    workout: { id: id(), name: e.name, exercises: [e], category: null, programs: [] },
+                  })
+                }
+              }}
+            >
+              {select ? <Plus /> : <Play />}
+              {select ? t('Aggiungi', 'Add') : t('Avvia singolo', 'Start single')}
+            </button>
+            <button onClick={() => edit({ id: key || undefined, exercise: e })}>
+              {key ? t('Modifica', 'Edit') : t('Salva in libreria', 'Save to library')}
+            </button>
+            {key && !select && (
+              <button
+                className="danger"
+                onClick={() => {
+                  if (removing === key) {
+                    update({ library: db.library.filter((x) => x.id !== key) })
+                    remove('')
+                  } else remove(key)
+                }}
+              >
+                {removing === key
+                  ? t('Conferma eliminazione', 'Confirm deletion')
+                  : t('Elimina', 'Delete')}
+              </button>
+            )}
+          </div>
+        </div>
+      ))}
+    </Modal>
+  )
+}
+
 export function Sport() {
   const { db, t, update, run, task, notify } = useApp()
   const [editing, edit] = useState<Workout | null | undefined>(task === 'create' ? null : undefined)
+  const [library, browse] = useState<Workout | null>()
   const [groups, organize] = useState(false)
   const [activity, log] = useState(task === 'activity')
   const [open, expand] = useState('')
@@ -339,6 +451,7 @@ export function Sport() {
   return (
     <>
       <Title>{t('Sport', 'Sport')}</Title>
+      <QuickLog />
       <div className="actions">
         <button className="primary" onClick={() => edit(null)}>
           <Plus />
@@ -353,6 +466,23 @@ export function Sport() {
           {t('Organizza', 'Organize')}
         </button>
       </div>
+      <button onClick={() => browse(null)}>
+        <Dumbbell />
+        {t('Libreria esercizi', 'Exercise library')}
+      </button>
+      {library !== undefined && (
+        <ExerciseLibrary
+          close={() => browse(undefined)}
+          select={
+            library
+              ? (e) => {
+                  save({ ...library, exercises: [...library.exercises, e] })
+                  browse(undefined)
+                }
+              : undefined
+          }
+        />
+      )}
       <Agenda planner />
       <div className="row wrap">
         <h2>{t('I miei allenamenti', 'My workouts')}</h2>
@@ -481,6 +611,10 @@ export function Sport() {
                     }
                   />
                 </div>
+                <button disabled={w.exercises.length >= 500} onClick={() => browse(w)}>
+                  <ListPlus />
+                  {t('Dalla libreria', 'From library')}
+                </button>
                 {w.exercises.map((e, i) => (
                   <div className="line row wrap exerciseRow" key={i}>
                     <div className="grow">

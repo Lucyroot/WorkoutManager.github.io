@@ -130,7 +130,11 @@ export function Week({ home = false }: { home?: boolean }) {
       </div>
       <div className="weekSummary">
         <strong>{sessions.length}</strong> / {db.profile.weekly} {t('sessioni', 'sessions')}{' '}
-        <span>·</span> {Math.round(sessions.reduce((a, s) => a + s.seconds, 0) / 60)} min
+        {(!sessions.length || sessions.some((s) => s.seconds)) && (
+          <>
+            <span>·</span> {Math.round(sessions.reduce((a, s) => a + s.seconds, 0) / 60)} min
+          </>
+        )}
       </div>
       <WeekStrip />
     </section>

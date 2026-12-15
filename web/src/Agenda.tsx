@@ -268,7 +268,9 @@ export function Agenda({ planner = false }: { planner?: boolean }) {
           <strong>
             <Check className="accent" /> {s.name}
           </strong>
-          <small>{s.seconds < 60 ? s.seconds + ' s' : Math.round(s.seconds / 60) + ' min'}</small>
+          {s.seconds > 0 && (
+            <small>{s.seconds < 60 ? s.seconds + ' s' : Math.round(s.seconds / 60) + ' min'}</small>
+          )}
         </div>
       ))}
       {items.map((i) => (

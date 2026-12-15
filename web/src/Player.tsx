@@ -1,3 +1,4 @@
+import { ExerciseLibrary } from './Sport'
 import { matchSlot } from './planning'
 import { useEffect, useRef, useState } from 'react'
 import { Pause, Play, Check, X } from 'lucide-react'
@@ -6,7 +7,8 @@ import { id, iso } from './model'
 import { type Run, useApp, Modal } from './ui'
 export function Player({ run, close }: { run: Run; close: () => void }) {
   const { db, t, update, notify } = useApp()
-  const items = run.workout.exercises
+  const [items, change] = useState(run.workout.exercises)
+  const [adding, browse] = useState(false)
   const [position, setPosition] = useState(() => next(items)!)
   const { stage, index, set } = position
   const e = items[index]
@@ -14,7 +16,7 @@ export function Player({ run, close }: { run: Run; close: () => void }) {
   const [left, display] = useState(seconds)
   const [paused, pause] = useState(false)
   const [confirmingExit, setConfirmingExit] = useState(false)
-  const stopped = paused || confirmingExit
+  const stopped = paused || confirmingExit || adding
   const state = useRef({ elapsed: 0, mark: performance.now(), spent: 0, last: seconds, finished: false })
   const s = state.current
   function advance(cursor: Cursor) {
@@ -101,6 +103,21 @@ export function Player({ run, close }: { run: Run; close: () => void }) {
     s.mark = performance.now()
     setConfirmingExit(false)
   }
+  if (adding) {
+    const resume = () => {
+      s.mark = performance.now()
+      browse(false)
+    }
+    return (
+      <ExerciseLibrary
+        close={resume}
+        select={(exercise) => {
+          change([...items, exercise])
+          resume()
+        }}
+      />
+    )
+  }
   if (confirmingExit) {
     return (
       <Modal key="exit" title={t('Uscire dall’allenamento?', 'Exit workout?')} close={cancelExit}>
@@ -164,6 +181,14 @@ export function Player({ run, close }: { run: Run; close: () => void }) {
             {set === e.cycles ? t('Esercizio fatto', 'Exercise done') : t('Serie fatta', 'Set done')}
           </button>
         )}
+        <button
+          onClick={() => {
+            tick()
+            if (!s.finished) browse(true)
+          }}
+        >
+          {t('+ Solo per oggi', '+ Just for today')}
+        </button>
         <div className={seconds ? 'two' : 'stack'}>
           <button onClick={requestExit}>
             <X />

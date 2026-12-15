@@ -126,7 +126,11 @@ export function Progress() {
               <strong>{s.name}</strong>
               <small>
                 {fmt(s.day, lang, { dateStyle: 'medium' })} ·{' '}
-                {s.seconds < 60 ? s.seconds + ' s' : num(s.seconds / 60) + ' min'}{' '}
+                {!s.seconds
+                  ? t('Durata non indicata', 'Duration unknown')
+                  : s.seconds < 60
+                    ? s.seconds + ' s'
+                    : num(s.seconds / 60) + ' min'}{' '}
                 {s.km > 0 && ' · ' + s.km + ' km'}
               </small>
               {s.notes && <p>{s.notes}</p>}

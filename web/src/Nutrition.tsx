@@ -220,7 +220,7 @@ function Picker({ select, start = 'search' }: { select: Finish; start?: 'barcode
           type="search"
           aria-label={t('Cerca alimento', 'Find food')}
           value={q}
-          placeholder={t('Cerca alimento o ricetta', 'Search foods or recipes')}
+          placeholder={t('Cerca alimento o piatto', 'Search foods or dishes')}
           onChange={(e) => {
             query(e.target.value)
             more(25)
@@ -311,17 +311,37 @@ function Recipe({ existing, close }: { existing?: Food; close: () => void }) {
   const { t, db, update } = useApp()
   const [items, set] = useState<Ingredient[]>(existing?.ingredients ?? [])
   const [pick, show] = useState(false)
+  const [index, edit] = useState(-1)
+  const [create, newFood] = useState(false)
   const [part, choose] = useState<Ingredient>()
   const [name, rename] = useState(existing?.name ?? '')
   const [weight, weigh] = useState(existing?.yield?.toString() ?? '')
   const grams = items.reduce((a, i) => a + i.grams, 0)
+  if (create)
+    return (
+      <Product
+        cancel={() => newFood(false)}
+        done={(food) => {
+          newFood(false)
+          show(true)
+          choose(portion(food))
+        }}
+      />
+    )
   if (pick)
     return part ? (
       <Portion
         item={part}
-        back={() => choose(undefined)}
+        back={() => {
+          choose(undefined)
+          if (index >= 0) {
+            show(false)
+            edit(-1)
+          }
+        }}
         save={(i) => {
-          set([...items, i])
+          set(index < 0 ? [...items, i] : items.map((old, k) => (k === index ? i : old)))
+          edit(-1)
           show(false)
           choose(undefined)
         }}
@@ -330,7 +350,7 @@ function Recipe({ existing, close }: { existing?: Food; close: () => void }) {
       <>
         <button className="link" onClick={() => show(false)}>
           <ArrowLeft />
-          {t('Ricetta', 'Recipe')}
+          {t('Piatto', 'Dish')}
         </button>
         <Picker select={(f) => choose(portion(f))} />
       </>
@@ -338,7 +358,7 @@ function Recipe({ existing, close }: { existing?: Food; close: () => void }) {
   return (
     <>
       <Field
-        label={t('Nome ricetta', 'Recipe name')}
+        label={t('Nome piatto', 'Dish name')}
         value={name}
         onChange={(e) => rename(e.target.value)}
       />
@@ -347,12 +367,26 @@ function Recipe({ existing, close }: { existing?: Food; close: () => void }) {
           <div>
             {i.name} · {i.grams} g<Values v={sum([i])} />
           </div>
+          <button
+            aria-label={t('Modifica quantità', 'Edit quantity') + ' ' + i.name}
+            onClick={() => {
+              edit(k)
+              choose(i)
+              show(true)
+            }}
+          >
+            <Pencil />
+          </button>
           <Remove name={i.name} action={() => set(items.filter((_, x) => x !== k))} />
         </div>
       ))}
       <button onClick={() => show(true)}>
         <Plus />
         {t('Aggiungi ingrediente', 'Add ingredient')}
+      </button>
+      <button onClick={() => newFood(true)}>
+        <Plus />
+        {t('Crea alimento', 'New food')}
       </button>
       <Form
         disabled={!name.trim() || !items.length}
@@ -381,7 +415,7 @@ function Recipe({ existing, close }: { existing?: Food; close: () => void }) {
         />
         {items.length > 0 && (
           <div>
-            {t('Totale ricetta', 'Recipe total')}
+            {t('Totale piatto', 'Dish total')}
             <Values v={sum(items)} />
           </div>
         )}
@@ -425,7 +459,7 @@ export function Nutrition() {
           </button>
           <button onClick={() => set('recipe')}>
             <ChefHat />
-            {t('Nuova ricetta', 'New recipe')}
+            {t('Nuovo piatto', 'New dish')}
           </button>
         </div>
       </div>
@@ -476,7 +510,7 @@ export function Nutrition() {
         <div className="row wrap">
           <h2>
             <BookOpen />
-            {t('I miei alimenti e ricette', 'My foods and recipes')}
+            {t('I miei alimenti e piatti', 'My foods and dishes')}
           </h2>
           <button onClick={() => set('new')}>
             <Plus />
@@ -535,7 +569,7 @@ export function Nutrition() {
           close={close}
           title={
             mode === 'recipe'
-              ? t('Ricetta', 'Recipe')
+              ? t('Piatto', 'Dish')
               : mode === 'edit' || mode === 'new'
                 ? t('Alimento', 'Food')
                 : t('Registra pasto', 'Log meal')
