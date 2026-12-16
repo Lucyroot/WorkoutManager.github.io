@@ -96,6 +96,7 @@ function Editor({ session: s, close }: { session: Session; close: () => void }) 
         reps: sets[0].reps,
         kg: sets[0].kg,
         exerciseTime: sets[0].seconds,
+        secondsPerRep: e.secondsPerRep ? n(d, 'tempo' + i) : undefined,
       }
     })
     const metrics: Metric[] = (presets[sport] ?? [])
@@ -164,6 +165,16 @@ function Editor({ session: s, close }: { session: Session; close: () => void }) 
             <summary>
               {e.name} · {t('Serie', 'Sets')} {rows[i].length}
             </summary>
+            {e.secondsPerRep && (
+              <NumberBox
+                label={t('Secondi per ripetizione', 'Seconds per rep')}
+                name={'tempo' + i}
+                defaultValue={e.secondsPerRep}
+                step="any"
+                min={0.1}
+                max={120}
+              />
+            )}
             {rows[i].map((r, j) => {
               const key = i + '-' + j
               return (

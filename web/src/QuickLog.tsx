@@ -1,3 +1,4 @@
+import { movements, matchesMovement, template, normalize } from './movements'
 import { identify, norm } from './analytics'
 import { useMemo, useState } from 'react'
 import { CheckCheck, Plus, X, Dumbbell, Check } from 'lucide-react'
@@ -42,6 +43,27 @@ function LogToday({ close }: { close: () => void }) {
   const exactWorkout = !sheet && workouts.find(({ w }) => w.name.toLowerCase() === filter)?.w
   const exactExercise = exercises.find((e) => e.name.toLowerCase() === filter)
   const typed = parseQuickExercise(query)
+  const suggestions =
+    filter && normalize(filter)
+      ? movements
+          .filter(
+            (m) =>
+              matchesMovement(m, filter) && !exercises.some((e) => e.movement === 'catalog:' + m.key),
+          )
+          .slice(0, 4)
+      : []
+  if (typed?.reps) {
+    const same = catalog.find((e) => norm(e.name) === norm(typed.name))
+    const entry = movements.find(
+      (m) => m.dose.reps && [m.it, m.en].some((name) => normalize(name) === normalize(typed.name)),
+    )
+    const source = same ?? (entry ? template(entry, t) : undefined)
+    if (source?.met && source.secondsPerRep) {
+      typed.met = source.met
+      typed.secondsPerRep = source.secondsPerRep
+      typed.movement = source.movement
+    }
+  }
   function reset() {
     search('')
     more(5)
@@ -216,6 +238,23 @@ function LogToday({ close }: { close: () => void }) {
                 </span>
               </button>
             ))}
+          </>
+        )}
+        {!pending && suggestions.length > 0 && (
+          <>
+            <strong>{t('Catalogo', 'Catalog')}</strong>
+            {suggestions.map((m) => {
+              const e = template(m, t)
+              return (
+                <button className="quickOption" key={m.key} onClick={() => add(e)}>
+                  <Plus />
+                  <span>
+                    {quickLabel(e)}
+                    <small>{e.focus}</small>
+                  </span>
+                </button>
+              )
+            })}
           </>
         )}
         {!pending && (exercises.length > limit || (!sheet && workouts.length > limit)) && (

@@ -1,3 +1,6 @@
+import { MovementPicker, type Selection } from './MovementPicker'
+import { ExerciseCost, Expenditure } from './Expenditure'
+import { movements, template, type Movement } from './movements'
 import { identify, movementKey } from './analytics'
 import { QuickLog } from './QuickLog'
 import { Activity } from './Activity'
@@ -70,6 +73,8 @@ function EditExercise({
             name: val(d, 'name'),
             movement: item ? movementKey(item) : identify(db, val(d, 'name')),
             focus: val(d, 'focus') || undefined,
+            met: n(d, 'met') || undefined,
+            secondsPerRep: mode === 'reps' && n(d, 'met') ? n(d, 'tempo') || 3 : undefined,
             exerciseTime,
             reps,
             cycles: n(d, 'cycles'),
@@ -168,6 +173,39 @@ function EditExercise({
               'No timer. Confirm each set when ready.',
             )}
           </small>
+        )}
+        {mode !== 'free' && (
+          <details className="estimateOptions">
+            <summary>
+              {t('Stima calorie attive', 'Active calorie estimate')}
+              {item?.met ? ' · ' + item.met + ' MET' : ''}
+            </summary>
+            <small>
+              {t(
+                'Facoltativa. Il MET indica l’intensità media del tipo di attività. Lascia vuoto per escludere l’esercizio dalla stima.',
+                'Optional. MET indicates average activity intensity. Leave blank to exclude this exercise from the estimate.',
+              )}
+            </small>
+            <NumberBox
+              label={t('Intensità (MET)', 'Intensity (MET)')}
+              name="met"
+              required={false}
+              min={1}
+              max={30}
+              step="any"
+              defaultValue={item?.met}
+            />
+            {mode === 'reps' && (
+              <NumberBox
+                label={t('Secondi per ripetizione', 'Seconds per rep')}
+                name="tempo"
+                min={0.1}
+                max={120}
+                step="any"
+                defaultValue={item?.secondsPerRep ?? 3}
+              />
+            )}
+          </details>
         )}
         <label>
           {t('Note', 'Notes')}
@@ -303,11 +341,23 @@ export function exerciseInfo(e: Exercise, t: ReturnType<typeof useApp>['t']) {
 export function ExerciseLibrary({
   close,
   select,
-}: {
+  addMany,
+  capacity = 500,
+  initialCatalog,
+}: Selection & {
   close: () => void
-  select?: (e: Exercise) => void
+  initialCatalog?: boolean
 }) {
   const { db, update, t, run } = useApp()
+  const [chosen, pick] = useState<Movement[]>([])
+  const full = chosen.length >= capacity
+  function include(e: Exercise) {
+    if (addMany && chosen.length) addMany([...chosen.map((m) => template(m, t)), e])
+    else select?.(e)
+  }
+  const [catalog, showCatalog] = useState(
+    initialCatalog ?? (!db.library.length && !db.workouts.some((w) => w.exercises.length)),
+  )
   const [query, search] = useState('')
   const [editor, edit] = useState<{ id?: string; exercise?: Exercise }>()
   const [removing, remove] = useState('')
@@ -320,8 +370,11 @@ export function ExerciseLibrary({
           const entry = { id: editor.id ?? id(), exercise }
           update({ library: [entry, ...db.library.filter((x) => x.id !== entry.id)] })
           edit(undefined)
-          if (select) select(exercise)
-          else search('')
+          if (select) include(exercise)
+          else {
+            search('')
+            showCatalog(false)
+          }
         }}
       />
     )
@@ -339,72 +392,174 @@ export function ExerciseLibrary({
   )
   return (
     <Modal title={t('Libreria esercizi', 'Exercise library')} close={close}>
-      <button className="primary" onClick={() => edit({})}>
+      <button className="primary" disabled={full} onClick={() => edit({})}>
         <Plus />
         {t('Nuovo esercizio', 'New exercise')}
       </button>
-      <Field
-        label={t('Cerca per nome o obiettivo', 'Search by name or focus')}
-        value={query}
-        onChange={(ev) => search(ev.target.value)}
-        required={false}
-      />
-      <small>
-        {t(
-          'Le schede usano copie indipendenti. Puoi salvare in libreria anche gli esercizi delle tue schede.',
-          'Workouts use independent copies. You can also save exercises from your workouts to the library.',
-        )}
-      </small>
-      {!results.length && <p>{t('Nessun esercizio trovato', 'No exercises found')}</p>}
-      {results.map(({ exercise: e, id: key, source }, i) => (
-        <div className="line stack" key={key || i}>
-          <div>
-            <strong>{e.name}</strong>
-            <small>{[e.focus, source, exerciseInfo(e, t)].filter(Boolean).join(' · ')}</small>
-          </div>
-          <div className="row wrap">
-            <button
-              onClick={() => {
-                if (select) select(e)
-                else {
-                  close()
-                  run({
-                    workout: { id: id(), name: e.name, exercises: [e], category: null, programs: [] },
-                  })
-                }
-              }}
-            >
-              {select ? <Plus /> : <Play />}
-              {select ? t('Aggiungi', 'Add') : t('Avvia singolo', 'Start single')}
-            </button>
-            <button onClick={() => edit({ id: key || undefined, exercise: e })}>
-              {key ? t('Modifica', 'Edit') : t('Salva in libreria', 'Save to library')}
-            </button>
-            {key && !select && (
-              <button
-                className="danger"
-                onClick={() => {
-                  if (removing === key) {
-                    update({ library: db.library.filter((x) => x.id !== key) })
-                    remove('')
-                  } else remove(key)
-                }}
-              >
-                {removing === key
-                  ? t('Conferma eliminazione', 'Confirm deletion')
-                  : t('Elimina', 'Delete')}
-              </button>
+      <div className="seg movementTabs">
+        <button
+          aria-pressed={catalog}
+          className={catalog ? 'active' : ''}
+          onClick={() => showCatalog(true)}
+        >
+          {t('Catalogo', 'Catalog')} · {movements.length}
+        </button>
+        <button
+          aria-pressed={!catalog}
+          className={!catalog ? 'active' : ''}
+          onClick={() => showCatalog(false)}
+        >
+          {t('I miei', 'My exercises')}
+        </button>
+      </div>
+      <div className="movementPanel" hidden={!catalog}>
+        <MovementPicker
+          chosen={chosen}
+          pick={pick}
+          select={select}
+          addMany={addMany}
+          capacity={capacity}
+          close={close}
+          edit={(exercise) => edit({ exercise })}
+        />
+      </div>
+      {!catalog && (
+        <>
+          {!!chosen.length && (
+            <small>
+              {t('Già selezionati', 'Already selected')} · {chosen.map((m) => t(m.it, m.en)).join(' · ')}
+            </small>
+          )}
+          <Field
+            label={t('Cerca per nome o obiettivo', 'Search by name or focus')}
+            value={query}
+            onChange={(ev) => search(ev.target.value)}
+            required={false}
+          />
+          <small>
+            {t(
+              'Le schede usano copie indipendenti. Puoi salvare in libreria anche gli esercizi delle tue schede.',
+              'Workouts use independent copies. You can also save exercises from your workouts to the library.',
             )}
+          </small>
+          {!results.length && <p>{t('Nessun esercizio trovato', 'No exercises found')}</p>}
+          {results.map(({ exercise: e, id: key, source }, i) => (
+            <div className="line stack" key={key || i}>
+              <div>
+                <strong>{e.name}</strong>
+                <small>{[e.focus, source, exerciseInfo(e, t)].filter(Boolean).join(' · ')}</small>
+                <ExerciseCost item={e} />
+              </div>
+              <div className="row wrap">
+                <button
+                  disabled={full}
+                  onClick={() => {
+                    if (select) include(e)
+                    else {
+                      close()
+                      run({
+                        workout: {
+                          id: id(),
+                          name: e.name,
+                          exercises: [e],
+                          category: null,
+                          programs: [],
+                        },
+                      })
+                    }
+                  }}
+                >
+                  {select ? <Plus /> : <Play />}
+                  {select ? t('Aggiungi', 'Add') : t('Avvia singolo', 'Start single')}
+                </button>
+                <button disabled={full} onClick={() => edit({ id: key || undefined, exercise: e })}>
+                  {key ? t('Modifica', 'Edit') : t('Salva in libreria', 'Save to library')}
+                </button>
+                {key && !select && (
+                  <button
+                    className="danger"
+                    onClick={() => {
+                      if (removing === key) {
+                        update({ library: db.library.filter((x) => x.id !== key) })
+                        remove('')
+                      } else remove(key)
+                    }}
+                  >
+                    {removing === key
+                      ? t('Conferma eliminazione', 'Confirm deletion')
+                      : t('Elimina', 'Delete')}
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </>
+      )}
+    </Modal>
+  )
+}
+
+function DraftExercises({
+  initial,
+  changed,
+  choose,
+  edit,
+}: {
+  edit: (index: number) => void
+  initial: Exercise[]
+  changed: (es: Exercise[]) => void
+  choose: () => void
+}) {
+  const { t } = useApp()
+
+  return (
+    <>
+      <button type="button" disabled={initial.length >= 500} onClick={choose}>
+        <ListPlus />
+        {t('Scegli esercizi', 'Choose exercises')}
+      </button>
+      {initial.map((e, i) => (
+        <div className="row line" key={i}>
+          <div className="grow">
+            <strong>
+              {i + 1}. {e.name}
+            </strong>
+            <small>{exerciseInfo(e, t)}</small>
+            <ExerciseCost item={e} />
           </div>
+          <button
+            type="button"
+            className="icon"
+            aria-label={t('Modifica ', 'Edit ') + e.name}
+            onClick={() => edit(i)}
+          >
+            <Pencil />
+          </button>
+          <button
+            type="button"
+            className="link"
+            aria-label={t('Togli ', 'Remove ') + e.name}
+            onClick={() => changed(initial.filter((_, k) => k !== i))}
+          >
+            {t('Togli', 'Remove')}
+          </button>
         </div>
       ))}
-    </Modal>
+      <Expenditure items={initial} />
+    </>
   )
 }
 
 export function Sport() {
   const { db, t, update, run, task, notify } = useApp()
   const [editing, edit] = useState<Workout | null | undefined>(task === 'create' ? null : undefined)
+  const [draftIndex, editDraft] = useState<number>()
+  const [draft, setDraft] = useState<Exercise[]>([])
+  const [picking, setPicking] = useState(false)
+  const append = (es: Exercise[]) => {
+    setDraft([...draft, ...es])
+    setPicking(false)
+  }
   const [library, browse] = useState<Workout | null>()
   const [groups, organize] = useState(false)
   const [activity, log] = useState(task === 'activity')
@@ -455,7 +610,13 @@ export function Sport() {
       <Title>{t('Sport', 'Sport')}</Title>
       <QuickLog />
       <div className="actions">
-        <button className="primary" onClick={() => edit(null)}>
+        <button
+          className="primary"
+          onClick={() => {
+            setDraft([])
+            edit(null)
+          }}
+        >
           <Plus />
           {t('Crea allenamento', 'Create workout')}
         </button>
@@ -475,6 +636,15 @@ export function Sport() {
       {library !== undefined && (
         <ExerciseLibrary
           close={() => browse(undefined)}
+          capacity={500 - (library?.exercises.length ?? 0)}
+          addMany={
+            library
+              ? (items) => {
+                  save({ ...library, exercises: [...library.exercises, ...items] })
+                  browse(undefined)
+                }
+              : undefined
+          }
           select={
             library
               ? (e) => {
@@ -583,6 +753,7 @@ export function Sport() {
                 <div className="actions routineTools">
                   <button
                     aria-label={t('Aggiungi esercizio', 'Add exercise')}
+                    disabled={w.exercises.length >= 500}
                     onClick={() => setEx({ w, i: -1 })}
                   >
                     <Plus />
@@ -599,7 +770,10 @@ export function Sport() {
                   <button
                     className="icon"
                     aria-label={t('Modifica allenamento', 'Edit workout')}
-                    onClick={() => edit(w)}
+                    onClick={() => {
+                      setDraft(w.exercises)
+                      edit(w)
+                    }}
                   >
                     <Pencil />
                   </button>
@@ -617,6 +791,7 @@ export function Sport() {
                   <ListPlus />
                   {t('Dalla libreria', 'From library')}
                 </button>
+                <Expenditure items={w.exercises} />
                 {w.exercises.map((e, i) => (
                   <div className="line row wrap exerciseRow" key={i}>
                     <div className="grow">
@@ -624,6 +799,7 @@ export function Sport() {
                         {i + 1}. {e.name}
                       </h3>
                       <small>{exerciseInfo(e, t)}</small>
+                      <ExerciseCost item={e} />
                       <small>{e.notes}</small>
                     </div>
                     <div className="actions">
@@ -718,7 +894,7 @@ export function Sport() {
                 name: val(d, 'name'),
                 category: val(d, 'category') || null,
                 programs: d.getAll('program').map(String),
-                exercises: editing?.exercises ?? [],
+                exercises: draft,
               })
               category('')
               program('')
@@ -726,6 +902,12 @@ export function Sport() {
           >
             <Field name="name" label={t('Nome', 'Name')} defaultValue={editing?.name} />
             <Category value={editing ? editing.category : cat} />
+            <DraftExercises
+              edit={editDraft}
+              initial={draft}
+              changed={setDraft}
+              choose={() => setPicking(true)}
+            />
             {db.programs.length > 0 && (
               <fieldset>
                 <legend>{t('Programmi', 'Programs')}</legend>
@@ -744,6 +926,25 @@ export function Sport() {
             )}
           </Form>
         </Modal>
+      )}
+      {draftIndex !== undefined && (
+        <EditExercise
+          item={draft[draftIndex]}
+          close={() => editDraft(undefined)}
+          save={(e) => {
+            setDraft(draft.map((x, i) => (i === draftIndex ? e : x)))
+            editDraft(undefined)
+          }}
+        />
+      )}
+      {picking && (
+        <ExerciseLibrary
+          initialCatalog
+          capacity={500 - draft.length}
+          select={(e) => append([e])}
+          addMany={append}
+          close={() => setPicking(false)}
+        />
       )}
       {ex && (
         <EditExercise

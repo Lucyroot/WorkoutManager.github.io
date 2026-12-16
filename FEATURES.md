@@ -43,3 +43,21 @@ Seleziona la data finale e un periodo di 7, 30, 90, 180 o 365 giorni oppure tutt
 Tutte le funzioni operative sono gratuite. In `web/src/model.ts`, `features` associa ciascuna funzione al piano minimo e `available` confronta il piano dell’utente. Per esempio, impostare `reports` su `plus` e `forecasts` su `pro` restringe i relativi comandi al livello scelto e ai livelli superiori. Il backup resta indipendente. L’AI è disattivata per tutti.
 
 Per ora `currentPlan` vale sempre `free`. I controlli locali servono a configurare l’interfaccia. Prima di vendere accessi occorre verificare gli acquisti e i diritti di accesso tramite lo store o un servizio affidabile e autorizzare a parte le operazioni sul server. Non sono attivi pagamenti.
+
+## Comporre un allenamento
+
+In **Sport → Crea allenamento → Scegli esercizi** puoi filtrare per categoria e cercare in italiano o in inglese. Ad esempio, seleziona Yoga e cerca “apertura petto” oppure “chest opening”. Seleziona le posizioni che vuoi, cambia categoria per aggiungere altri esercizi e conferma con **Aggiungi alla scheda**. I numeri indicano l'ordine di selezione. Usa la matita per cambiare serie, ripetizioni o tempi prima di salvare.
+
+In **Libreria esercizi** puoi avviare un esercizio singolo o salvarne una variante personale. **Dalla libreria** aggiunge esercizi a una scheda esistente. **Solo per oggi** modifica la sessione in corso. Anche **Già fatto oggi** propone esercizi dal catalogo durante la ricerca.
+
+Il catalogo locale iniziale comprende 100 esercizi in 18 categorie. Alcuni esercizi compaiono in più categorie. Le voci di fisioterapia e riabilitazione sono segnaposto per il piano del professionista, senza dosi o stime predefinite.
+
+## Stima delle calorie attive
+
+Registra il peso in **Progressi → Corpo**. Per la scheda si usa l'ultima misura disponibile fino a oggi. Per il diario sportivo si usa quella più recente entro il giorno della sessione. Puoi controllare la stima di ogni esercizio, il totale della scheda e il dettaglio della sessione in agenda o nel diario sportivo.
+
+Per gli esercizi a tempo conta la durata attiva di ciascuna serie. Per quelli a ripetizioni il tempo è stimato moltiplicando le ripetizioni per i secondi per ripetizione. Correggi il ritmo nella scheda o in **Serie e sensazioni** per la singola sessione. Per esempio, 3 serie da 10 ripetizioni a 3 secondi corrispondono a 90 secondi di lavoro attivo. Gli eventuali dati delle singole serie hanno precedenza sul programma.
+
+La stima in kcal usa `(MET − 1) × 3,5 × peso in kg × minuti attivi / 200`. Si sottrae 1 MET per il dispendio a riposo. Si escludono preparazione, pause e recuperi. Il carico sollevato non viene sommato al peso corporeo. La stima viene sospesa se il tempo attivo supera la durata registrata. Un totale parziale indica quanti esercizi sono inclusi. Le calorie stimate non modificano il diario alimentare.
+
+Il riferimento per l'intensità è il [2024 Adult Compendium of Physical Activities](https://pacompendium.com/), sezioni [Conditioning Exercise](https://pacompendium.com/conditioning-exercise/), [Sports](https://pacompendium.com/sports/), [Winter Activities](https://pacompendium.com/winter-activities/), [Water Activities](https://pacompendium.com/water-activities/), [Running](https://pacompendium.com/running/), [Walking](https://pacompendium.com/walking/) e [Bicycling](https://pacompendium.com/bicycling/). L'associazione tra attività ed esercizi specifici è una scelta dell'app. Il MET è un valore medio indicativo per adulti e la precisione è limitata soprattutto per serie brevi, esercizi di forza e sforzi intermittenti. Puoi modificare o cancellare il MET sotto **Stima calorie attive**.

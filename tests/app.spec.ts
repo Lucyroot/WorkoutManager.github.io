@@ -789,13 +789,11 @@ test('manual habit stays in Add meal while assisted meals can be confirmed toget
     mode: meal === 'lunch' ? 'manual' : 'assisted',
     items: [{ name: 'Toast', grams: 100, values: { kcal: 100, p: 1, c: 2, f: 3 } }],
   }))
-  await p
-    .locator('input[type=file]')
-    .setInputFiles({
-      name: 'diary.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(JSON.stringify(db)),
-    })
+  await p.locator('input[type=file]').setInputFiles({
+    name: 'diary.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(db)),
+  })
   await expect(p.locator('html')).toHaveAttribute('lang', 'en')
   await nav(p, 'Home')
   await expect(p.locator('.habitRow')).toHaveCount(2)
@@ -811,4 +809,99 @@ test('manual habit stays in Add meal while assisted meals can be confirmed toget
   await p.reload()
   await expect(p.locator('.ring strong')).toHaveText('300')
   await expect(p.locator('.habitRow')).toHaveCount(0)
+})
+
+test('compose a mixed workout offline, edit one copy and recalculate active kcal from actual sets', async ({
+  page: p,
+  context,
+}) => {
+  await p.setViewportSize({ width: 320, height: 680 })
+  await p.goto('/')
+  await p.evaluate(() => navigator.serviceWorker.ready.then(() => true))
+  await context.setOffline(true)
+  await p.reload()
+  await nav(p, 'Progressi')
+  await click(p, 'Corpo')
+  await click(p, 'Aggiungi misura')
+  await fill(p, 'Peso (kg)', '80')
+  await save(p)
+  await nav(p, 'Sport')
+  await click(p, 'Crea allenamento')
+  await fill(p, 'Nome', 'Equilibrio')
+  await click(p, 'Scegli esercizi')
+  await p.locator('.movementPick').first().click()
+  const category = p.getByLabel('Categoria esercizi')
+  await category.selectOption('yoga')
+  await fill(p, 'Cerca nel catalogo', 'chest opening')
+  await p.locator('.movementPick').filter({ hasText: 'Cobra pose' }).click()
+  await click(p, 'Azzera filtri')
+  await category.selectOption('physio')
+  const first = p.locator('.movementPick').first()
+  await expect(first).toContainText('Libero')
+  await expect(first).not.toContainText('kcal')
+  await first.click()
+  expect(
+    await p
+      .locator('dialog')
+      .last()
+      .evaluate((d) => d.scrollWidth <= d.clientWidth),
+  ).toBe(true)
+  await click(p, 'Aggiungi alla scheda (3)')
+  await expect(p.locator('input[name=name]')).toHaveValue('Equilibrio')
+  await click(p, 'Modifica Squat')
+  await p.locator('.estimateOptions summary').click()
+  await fill(p, 'Secondi per ripetizione', '4')
+  await p.getByRole('dialog', { name: 'Modifica esercizio' }).getByText('Salva', { exact: true }).click()
+  await expect(p.locator('dialog .expenditure')).toContainText('Stima parziale · 2/3')
+  await click(p, 'Salva')
+  await expect(p.locator('article .exerciseRow')).toHaveCount(3)
+  await expect(p.locator('article .exerciseRow').first()).toContainText('4 s/rip.')
+  await nav(p, 'Home')
+  await click(p, 'Fatto')
+  await expect(p.locator('.agenda .expenditure summary')).toContainText('≈ 6 kcal')
+  await click(p, 'Serie e sensazioni')
+  await p.locator('.setEditor summary').first().click()
+  await fill(p, 'Secondi per ripetizione', '2')
+  await p.locator('input[name="0-0r"]').fill('5')
+  await save(p)
+  await expect(p.locator('.agenda .expenditure summary')).toContainText('≈ 3 kcal')
+  await nav(p, 'Profilo')
+  const db = await backup(p)
+  expect(db.workouts[0].exercises[0].secondsPerRep).toBe(4)
+  expect(db.sessions[0].exercises[0].secondsPerRep).toBe(2)
+  expect(db.library).toHaveLength(0)
+})
+
+test('bilingual catalog keeps selections when adding a custom exercise inside the workout draft', async ({
+  page: p,
+}) => {
+  await p.goto('/')
+  await nav(p, 'Profilo')
+  await p.getByLabel('Lingua').selectOption('en')
+  await click(p, 'Light')
+  await nav(p, 'Sport')
+  await click(p, 'Create workout')
+  await fill(p, 'Name', 'Wall')
+  await click(p, 'Choose exercises')
+  await p.getByLabel('Exercise category').selectOption('climb')
+  await fill(p, 'Search catalog', 'traverso')
+  await p.locator('.movementPick').filter({ hasText: 'Easy climbing traverse' }).click()
+  await click(p, 'New exercise')
+  await fill(p, 'Exercise', 'Foot drill')
+  await click(p, 'Freeform')
+  await p.getByRole('dialog', { name: 'Add exercise' }).getByText('Save', { exact: true }).click()
+  await expect(p.locator('dialog')).toContainText('1. Easy climbing traverse')
+  await expect(p.locator('dialog')).toContainText('2. Foot drill')
+  await click(p, 'Save')
+  await expect(p.locator('article')).toContainText('Progress → Body')
+  await click(p, 'From library')
+  await click(p, 'Catalog · 100')
+  await p.getByLabel('Exercise category').selectOption('ski')
+  await p.locator('.movementPick').filter({ hasText: 'Slalom' }).click()
+  await click(p, 'Add to workout (1)')
+  await expect(p.locator('article .exerciseRow')).toHaveCount(3)
+  for (const width of [320, 390, 1280]) {
+    await p.setViewportSize({ width, height: 800 })
+    expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
 })

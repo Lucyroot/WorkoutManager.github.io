@@ -10,6 +10,8 @@ const exercise = z.object({
   name: text,
   focus: text.optional(),
   movement: z.string().min(1).max(1600).optional(),
+  met: z.number().min(1).max(30).optional(),
+  secondsPerRep: z.number().min(0.1).max(120).optional(),
   preparationTime: secs,
   exerciseTime: secs,
   restTime: secs,

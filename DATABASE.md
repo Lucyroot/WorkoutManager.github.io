@@ -44,3 +44,14 @@ I backup precedenti si aprono con tre liste vuote. Il ripristino rifiuta abitudi
 - `ignoredHabits` memorizza le chiavi dei suggerimenti ignorati. Si possono azzerare da Gestisci abitudini.
 - `logs` contiene solo alimenti registrati o confermati. Il campo facoltativo `batch` collega le porzioni confermate insieme per annullare l'operazione.
 - `sessions[].markedDone` identifica una registrazione con Fatto. La durata resta a zero se non è stata misurata. La correzione della sessione rimuove il contrassegno.
+
+## Catalogo e consumo energetico
+
+Il catalogo bilingue in `web/src/movements.ts` usa chiavi stabili indipendenti dalla lingua. Ogni voce associa nomi, categorie, eventuali termini di ricerca, modalità di esecuzione e, se presente, il codice dell'attività di riferimento nel Compendium. Il modulo fa parte della cache offline e non richiede chiamate a servizi esterni.
+
+Le copie usano `movement` con prefisso `catalog:` e mantengono il nome nella lingua scelta al momento dell'aggiunta. Le modifiche successive al catalogo non riscrivono le schede o lo storico. Le schede, le voci personali e le sessioni possono includere due campi facoltativi per esercizio.
+
+- `met` è il valore di intensità dell'attività da 1 a 30.
+- `secondsPerRep` è il ritmo stimato da 0,1 a 120 secondi per ripetizione.
+
+I backup precedenti restano validi. Senza dati sufficienti l'esercizio resta fuori dalla stima. Le kcal sono ricalcolate localmente usando il peso e le serie disponibili. Il valore calcolato non viene salvato in `logs` o sottratto agli obiettivi alimentari.
