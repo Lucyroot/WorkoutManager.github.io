@@ -1,3 +1,4 @@
+import { Expenditure } from './Expenditure'
 import { useState } from 'react'
 import { History, Download, Printer, TrendingUp } from 'lucide-react'
 import { Week } from './Summary'
@@ -90,6 +91,7 @@ function Journal({ sessions }: { sessions: Session[] }) {
                   ))}
                 </details>
               )}
+              <Expenditure items={s.exercises} day={s.day} elapsed={s.seconds} breakdown />
               <SessionDetails session={s} />
             </div>
             <Remove

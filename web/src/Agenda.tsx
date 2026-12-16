@@ -1,3 +1,4 @@
+import { Expenditure } from './Expenditure'
 import { Done } from './Done'
 import { SessionDetails } from './SessionDetails'
 import { Landscape } from './Landscape'
@@ -299,6 +300,7 @@ export function Agenda({ planner = false }: { planner?: boolean }) {
                 {t('Annulla fatto', 'Undo done')}
               </button>
             )}
+            <Expenditure items={s.exercises} day={s.day} elapsed={s.seconds} breakdown />
           </div>
           {s.seconds > 0 && (
             <small>{s.seconds < 60 ? s.seconds + ' s' : Math.round(s.seconds / 60) + ' min'}</small>
