@@ -34,3 +34,13 @@ Le estensioni della versione 2 sono facoltative. Prima di tornare a una versione
 - `sessions[].exercises[].sets` conserva ripetizioni, kg, secondi e sforzo per singola serie. Quando mancano i dettagli si usano i valori della sessione ripetuti per il numero di serie. Correggere una sessione conserva la scheda originale.
 - `effort`, `fatigue` ed `energy` sono autovalutazioni da 1 a 10. I gruppi muscolari si separano con la virgola. I parametri sportivi numerici salvano nome, valore e unità. I nomi con prefisso @ identificano i parametri predefiniti. Il grado di arrampicata è testo libero.
 - Le statistiche si ricalcolano in locale. Gli obiettivi del profilo sono quelli attuali anche quando si osserva il passato. I report non sostituiscono il backup e contengono dati personali in chiaro.
+
+## Abitudini e registrazione rapida
+
+I backup precedenti si aprono con tre liste vuote. Il ripristino rifiuta abitudini sovrapposte per lo stesso pasto e giorno della settimana, stati duplicati per pasto e data e stime prive di porzioni.
+
+- `mealHabits` conserva la modalità, il tipo di pasto, i giorni (lunedì 0, domenica 6) e una copia di nomi, porzioni e nutrienti. Una nuova regola sostituisce solo i giorni selezionati.
+- `mealMarks` identifica una stima con le sue porzioni (`auto`), un pasto saltato (`skipped`) o cancellato (`cleared`). Registrare un pasto manualmente sostituisce lo stato relativo alla stessa data e allo stesso tipo di pasto. Cancellare l'ultima voce impedisce la ricomparsa della stima quel giorno.
+- `ignoredHabits` memorizza le chiavi dei suggerimenti ignorati. Si possono azzerare da Gestisci abitudini.
+- `logs` contiene solo alimenti registrati o confermati. Il campo facoltativo `batch` collega le porzioni confermate insieme per annullare l'operazione.
+- `sessions[].markedDone` identifica una registrazione con Fatto. La durata resta a zero se non è stata misurata. La correzione della sessione rimuove il contrassegno.

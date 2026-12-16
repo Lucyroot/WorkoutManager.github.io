@@ -39,7 +39,25 @@ const food = z.object({
 export type Food = z.infer<typeof food>
 export type Ingredient = z.infer<typeof item>
 export const meals = ['breakfast', 'lunch', 'dinner', 'snack'] as const
-const log = item.extend({ id: key, day, meal: z.enum(meals) })
+export type Meal = (typeof meals)[number]
+const log = item.extend({ id: key, day, meal: z.enum(meals), batch: key.optional() })
+const habit = z.object({
+  id: key,
+  meal: z.enum(meals),
+  mode: z.enum(['manual', 'assisted', 'auto']),
+  items: z.array(item).min(1),
+  weekdays: z.array(z.int().min(0).max(6)).min(1).max(7),
+})
+export type Habit = z.infer<typeof habit>
+const mark = z
+  .object({
+    day,
+    meal: z.enum(meals),
+    state: z.enum(['auto', 'skipped', 'cleared']),
+    items: z.array(item),
+  })
+  .refine((m) => m.state !== 'auto' || m.items.length > 0)
+export type MealMark = z.infer<typeof mark>
 export type Log = z.infer<typeof log>
 const group = z.object({ id: key, name: text })
 const rating = z.int().min(1).max(10).optional()
@@ -99,6 +117,7 @@ const schema = z.object({
       sport: text.optional(),
       metrics: z.array(metric).optional(),
       grade: z.string().max(80).optional(),
+      markedDone: z.boolean().optional(),
       quickSheet: text.optional(),
       quickCount: z.int().min(0).optional(),
       km: amount,
@@ -107,6 +126,9 @@ const schema = z.object({
   ),
   foods: z.array(food),
   logs: z.array(log),
+  mealHabits: z.array(habit).default([]),
+  mealMarks: z.array(mark).default([]),
+  ignoredHabits: z.array(z.string()).default([]),
   drinks: z.array(z.object({ id: key, day, ml: amount.positive() })),
   measurements: z.array(
     z.object({
@@ -134,11 +156,18 @@ export function parseBackup(value: unknown) {
     db.sessions,
     db.foods,
     db.logs,
+    db.mealHabits,
     db.drinks,
     db.measurements,
   ]) {
     if (new Set(rows.map((r) => r.id)).size !== rows.length) throw Error('Duplicate id')
   }
+  const slots = db.mealHabits.flatMap((h) => h.weekdays.map((d) => h.meal + d))
+  if (
+    slots.length !== new Set(slots).size ||
+    new Set(db.mealMarks.map((m) => m.day + m.meal)).size !== db.mealMarks.length
+  )
+    throw Error('Duplicate meal slot')
   const hasCategory = (x: string | null) => !x || db.categories.some((c) => c.id === x)
   if (
     db.programs.some((p) => !hasCategory(p.category)) ||
@@ -179,6 +208,9 @@ export function empty(lang: 'it' | 'en'): DB {
     sessions: [],
     foods: [],
     logs: [],
+    mealHabits: [],
+    mealMarks: [],
+    ignoredHabits: [],
     drinks: [],
     measurements: [],
   }

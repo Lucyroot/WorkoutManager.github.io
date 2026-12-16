@@ -485,6 +485,11 @@ test('log a scheduled sheet plus squat sets from home as one session', async ({ 
   await p.locator('dialog button.primary').click()
   await nav(p, 'Home')
   await expect(p.locator('.agenda .landscape svg')).toBeVisible()
+  await click(p, 'Fatto')
+  await expect(p.locator('.agendaItem')).toHaveCount(0)
+  await expect(p.locator('dialog')).toHaveCount(0)
+  await click(p, 'Annulla fatto')
+  await expect(p.locator('.agendaItem')).toHaveCount(1)
   await click(p, 'Già fatto oggi')
   await p.locator('.quickOption').filter({ hasText: 'In programma oggi' }).click()
   await fill(p, 'Cerca o scrivi un esercizio', 'Squat 3x10')
@@ -678,4 +683,132 @@ test('climbing metrics and meal totals only use logged days', async ({ page: p }
   const db = await backup(p)
   expect(db.sessions[0].sport).toBe('climb')
   expect(db.sessions[0].metrics.map((m: { value: number }) => m.value)).toEqual([8, 5, 30])
+})
+
+test('home shortcut uses local time, allows overrides, opens the diary and logs a workout without a timer', async ({
+  page: p,
+}) => {
+  await p.clock.setFixedTime(new Date(2026, 2, 23, 13, 30))
+  await p.goto('/')
+  await click(p, 'Fatto')
+  await expect(p.locator('.agenda')).toContainText('Circuito total body')
+  await expect(p.locator('dialog')).toHaveCount(0)
+  await click(p, 'Aggiungi pasto')
+  const type = p.locator('dialog select').first()
+  await expect(type).toHaveValue('lunch')
+  await type.selectOption('dinner')
+  await fill(p, 'Cerca alimento', 'banana')
+  await p.locator('.results button').first().click()
+  await expect(type).toHaveValue('dinner')
+  await save(p)
+  await nav(p, 'Home')
+  await p.locator('.ring').click()
+  await expect(p.locator('.meals section').filter({ hasText: 'Cena' })).toContainText(/banana/i)
+  await p.clock.setFixedTime(new Date(2026, 2, 23, 17, 30))
+  await click(p, 'Aggiungi pasto')
+  await expect(type).toHaveValue('snack')
+  await p.keyboard.press('Escape')
+  await nav(p, 'Profilo')
+  const db = await backup(p)
+  expect(db.sessions).toHaveLength(1)
+  expect(db.sessions[0]).toMatchObject({ seconds: 0, markedDone: true })
+  expect(db.logs[0].meal).toBe('dinner')
+})
+
+test('learn lunch, opt into estimates, skip, adjust, undo and replace with a manual meal', async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 320, height: 700 })
+  await p.clock.setFixedTime(new Date(2026, 2, 23, 13, 30))
+  await p.goto('/')
+  await nav(p, 'Profilo')
+  const db = await backup(p)
+  db.logs = [1, 2, 3, 4].map((i) => ({
+    id: 'day' + i,
+    day: '2026-03-0' + i,
+    name: 'Pane',
+    grams: 100,
+    meal: 'lunch',
+    values: { kcal: 240, p: 9, c: 43, f: 3 },
+  }))
+  await p.locator('input[type=file]').setInputFiles({
+    name: 'diary.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(db)),
+  })
+  await expect(p.locator('main')).toHaveAttribute('aria-busy', 'false')
+  await nav(p, 'Home')
+  await click(p, 'Configura automazione')
+  await expect(p.getByRole('combobox', { name: 'Registrazione' })).toHaveValue('auto')
+  await click(p, 'Salva abitudine')
+  const estimate = p.locator('.energy .estimate')
+  await expect(estimate).toContainText('+240 kcal')
+  await expect(p.locator('.ring strong')).toHaveText('0')
+  await click(p, 'Salta Pranzo')
+  await expect(estimate).toHaveCount(0)
+  await click(p, 'Ripristina')
+  await expect(estimate).toContainText('+240 kcal')
+  await p.locator('.habitRow summary').click()
+  await click(p, 'Modifica porzioni')
+  await fill(p, 'Pane (g)', '50')
+  await click(p, 'Conferma pasto')
+  await expect(p.locator('.ring strong')).toHaveText('120')
+  await expect(estimate).toHaveCount(0)
+  await click(p, 'Annulla conferma')
+  await expect(estimate).toContainText('+240 kcal')
+  await click(p, 'Cambia tema')
+  expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await click(p, 'Aggiungi pasto')
+  await fill(p, 'Cerca alimento', 'banana')
+  await p.locator('.results button').first().click()
+  await save(p)
+  await expect(estimate).toHaveCount(0)
+  await nav(p, 'Profilo')
+  const current = await backup(p)
+  expect(current.mealMarks).toEqual([])
+  expect(current.mealHabits[0].items[0].grams).toBe(100)
+  expect(current.logs).toHaveLength(5)
+  expect(current.logs.at(-1)).toMatchObject({ day: '2026-03-23', meal: 'lunch' })
+})
+test('manual habit stays in Add meal while assisted meals can be confirmed together offline', async ({
+  page: p,
+  context,
+}) => {
+  await p.clock.setFixedTime(new Date(2026, 2, 23, 13, 30))
+  await p.goto('/')
+  await p.evaluate(() => navigator.serviceWorker.ready.then(() => true))
+  await context.setOffline(true)
+  await nav(p, 'Profilo')
+  const db = await backup(p)
+  db.profile.lang = 'en'
+  db.profile.theme = 'light'
+  db.mealHabits = ['lunch', 'dinner', 'breakfast'].map((meal) => ({
+    id: meal,
+    meal,
+    weekdays: [0],
+    mode: meal === 'lunch' ? 'manual' : 'assisted',
+    items: [{ name: 'Toast', grams: 100, values: { kcal: 100, p: 1, c: 2, f: 3 } }],
+  }))
+  await p
+    .locator('input[type=file]')
+    .setInputFiles({
+      name: 'diary.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(db)),
+    })
+  await expect(p.locator('html')).toHaveAttribute('lang', 'en')
+  await nav(p, 'Home')
+  await expect(p.locator('.habitRow')).toHaveCount(2)
+  await click(p, 'Confirm all meals (2)')
+  await expect(p.locator('.ring strong')).toHaveText('200')
+  await click(p, 'Undo confirmation')
+  await expect(p.locator('.ring strong')).toHaveText('0')
+  await click(p, 'Confirm all meals (2)')
+  await click(p, 'Add meal')
+  await p.getByRole('button', { name: /Log usual meal/ }).click()
+  await expect(p.locator('.ring strong')).toHaveText('300')
+  await expect(p.locator('main')).toHaveAttribute('aria-busy', 'false')
+  await p.reload()
+  await expect(p.locator('.ring strong')).toHaveText('300')
+  await expect(p.locator('.habitRow')).toHaveCount(0)
 })

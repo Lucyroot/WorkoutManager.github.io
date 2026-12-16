@@ -1,3 +1,4 @@
+import { dueMeals } from './habits'
 import { useState, useRef, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -82,6 +83,22 @@ function App({ first }: { first: Snapshot }) {
       .catch(() => fail(true))
       .finally(() => waiting((x) => x - 1))
   }
+  useEffect(() => {
+    function refreshHabits() {
+      if (document.hidden) return
+      const snapshot = latest.current.data
+      const now = new Date()
+      const due = dueMeals(snapshot, iso(now), now.getHours())
+      if (due.length) update({ mealMarks: [...snapshot.mealMarks, ...due] })
+    }
+    refreshHabits()
+    document.addEventListener('visibilitychange', refreshHabits)
+    const timer = setInterval(refreshHabits, 30000)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', refreshHabits)
+    }
+  }, [db.mealHabits, db.mealMarks, db.logs, today])
   function go(next: Page, intent: Task = null) {
     show(next)
     request(intent)
