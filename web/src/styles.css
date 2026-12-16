@@ -1619,3 +1619,260 @@ video {
 .progressTabs button {
   transition: transform 0.15s;
 }
+.homeShortcuts button.icon {
+  order: 1;
+}
+.homeShortcuts button:not(.icon) {
+  flex: 1;
+}
+.energyLink {
+  cursor: pointer;
+}
+.energyLink:hover {
+  border-color: var(--accent);
+}
+.energyOpen.plain {
+  font: inherit;
+  letter-spacing: inherit;
+  min-height: 0;
+  gap: 3px;
+}
+.energyOpen svg {
+  width: 16px;
+  color: var(--muted);
+}
+.addMeal {
+  font-size: 13px;
+}
+.homeDay {
+  align-items: start;
+  grid-template-columns: 1.15fr 1fr;
+}
+.homeDay .ring {
+  width: clamp(115px, 12vw, 145px);
+}
+.homeDay .calories {
+  gap: 5%;
+}
+.habits.card.stack {
+  gap: 10px;
+}
+.homeHabits {
+  align-self: stretch;
+}
+.habits h2 {
+  font-size: 19px;
+}
+.habitRow {
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+.habitRow summary {
+  font-size: 15px;
+  padding: 5px 0;
+}
+.habitRow summary small {
+  font-weight: 550;
+  margin-top: 3px;
+}
+.habitRow .accept,
+.doneNow,
+.habitChosen {
+  background: color-mix(in srgb, var(--accent) 10%, var(--card));
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 25%, var(--card));
+}
+.habitChosen {
+  border-radius: 14px;
+  padding: 14px;
+}
+.habitChoice {
+  margin-top: 8px;
+  justify-content: space-between;
+  text-align: left;
+}
+.estimate {
+  color: var(--orange);
+}
+.undoDone {
+  margin-left: 10px;
+  font-size: 13px;
+}
+.compactWater {
+  padding-inline: 6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.compactWater .row {
+  display: contents;
+}
+.compactWater .waterLevel {
+  margin: 0 auto 0 0;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.compactWater .waterLevel strong {
+  font-size: 18px;
+  letter-spacing: 0;
+}
+.compactWater .link {
+  margin: 0;
+  order: 1;
+}
+.compactWater .actions {
+  margin: 0;
+  flex-wrap: nowrap;
+}
+.compactWater .actions button {
+  white-space: nowrap;
+  padding-inline: 12px;
+}
+@media (max-width: 1000px) {
+  .homeDay {
+    grid-template-columns: 1fr 1fr;
+  }
+  .homeDay .macro .row {
+    font-size: 12px;
+  }
+  .homeDay .ring {
+    width: 104px;
+  }
+  .homeDay .ring strong {
+    font-size: 25px;
+  }
+}
+@media (max-width: 880px) {
+  .homeDay {
+    grid-template-columns: 1fr;
+  }
+  .homeDay .ring {
+    width: clamp(95px, 25vw, 140px);
+  }
+}
+@media (max-width: 600px) {
+  .hero .actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+  }
+  .hero .actions button {
+    min-width: 0;
+    padding: 6px 2px;
+    font-size: 13px;
+    gap: 4px;
+  }
+  .hero .actions button:last-child svg {
+    display: none;
+  }
+  .homeShortcuts button:not(.icon) {
+    font-size: 13px;
+    padding: 5px 2px;
+  }
+  .homeShortcuts button.quickLaunch {
+    flex: 1.45;
+  }
+  .energy .row {
+    gap: 4px;
+  }
+  .energy .addMeal {
+    gap: 3px;
+    white-space: nowrap;
+  }
+  .compactWater {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0;
+  }
+  .compactWater .actions {
+    gap: 5px;
+  }
+  .compactWater .actions button {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+  .compactWater .waterLevel span {
+    display: none;
+  }
+  .compactWater .waterLevel:after {
+    content: ' ml';
+  }
+  .compactWater .link {
+    margin: 0;
+  }
+  .habits h2 {
+    font-size: 17px;
+  }
+}
+@media (max-width: 390px) {
+  .energy h2 {
+    font-size: 15px;
+    gap: 4px;
+  }
+  .energy .addMeal {
+    font-size: 12px;
+  }
+  .energyOpen svg {
+    display: none;
+  }
+  .compactWater h2 {
+    display: none;
+  }
+  .compactWater .waterLevel strong {
+    font-size: 15px;
+  }
+  .compactWater .actions button {
+    padding-inline: 4px;
+  }
+}
+
+/* Keep the date control, today's plan and the meal summary close together on phones. */
+@media (max-width: 600px) {
+  main.shell:has(.homeDay) {
+    padding-top: 12px;
+    gap: 11px;
+  }
+  main:has(.homeDay) .pageTitle h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .agendaCover {
+    padding: 14px;
+    min-height: 92px;
+    gap: 5px;
+  }
+  .agendaCover h3 {
+    font-size: 20px;
+    max-width: 75%;
+  }
+  .agenda:has(.agendaCover) .agendaItem {
+    gap: 8px;
+  }
+  .homeDay .card.stack {
+    gap: 8px;
+    padding-block: 12px;
+  }
+  .homeDay .energy .macros {
+    gap: 11px;
+  }
+  .homeDay .habitRow {
+    padding-top: 3px;
+  }
+  .homeDay .habits > .row:first-child {
+    margin-top: -4px;
+  }
+  .hero {
+    padding-block: 16px;
+  }
+  .heroText h2 {
+    margin: 8px 0 6px;
+    font-size: 28px;
+  }
+  .hero .actions {
+    margin-top: 14px;
+  }
+}

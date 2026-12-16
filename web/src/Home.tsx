@@ -1,3 +1,5 @@
+import { Done } from './Done'
+import { Habits } from './Habits'
 import { QuickLog } from './QuickLog'
 import { useState } from 'react'
 import { Play, ChevronRight, Dumbbell, ListPlus, Plus } from 'lucide-react'
@@ -33,7 +35,7 @@ export function Home() {
             ? t('Ciao, ', 'Hello, ') + db.profile.name
             : t('La mia giornata', 'My day')}
       </Title>
-      <QuickLog />
+
       {suggest ? (
         <section className="hero">
           <Landscape />
@@ -51,6 +53,7 @@ export function Home() {
                 <Play fill="currentColor" />
                 {t('Inizia', 'Start')}
               </button>
+              <Done workout={w} hero />
               <button className="glass" onClick={() => show(true)}>
                 {t('Dettagli', 'Details')}
                 <ChevronRight />
@@ -60,22 +63,28 @@ export function Home() {
         </section>
       ) : (
         <Agenda />
-      )}{' '}
-      <div className="summary">
-        <Energy add={() => go('nutrition', 'meal')} />
-        <Water />
-      </div>
-      <Week home />
-      <div className="actions">
-        <button onClick={() => go('sport', 'create')}>
+      )}
+      <div className="actions homeShortcuts">
+        <QuickLog />
+        <button
+          className="icon"
+          aria-label={t('Crea allenamento', 'Create workout')}
+          title={t('Crea allenamento', 'Create workout')}
+          onClick={() => go('sport', 'create')}
+        >
           <Plus />
-          {t('Crea allenamento', 'Create workout')}
         </button>
-        <button onClick={() => log(true)}>
+        <button aria-label={t('Registra attività', 'Log activity')} onClick={() => log(true)}>
           <ListPlus />
-          {t('Registra attività', 'Log activity')}
+          {t('Attività', 'Activity')}
         </button>
       </div>
+      <div className="summary homeDay">
+        <Energy open={() => go('nutrition')} add={() => go('nutrition', 'meal')} />
+        <Habits home />
+      </div>
+      <Water compact />
+      <Week home />
       {detail && (
         <Modal title={w.name} close={() => show(false)}>
           {w.exercises.map((e, i) => (

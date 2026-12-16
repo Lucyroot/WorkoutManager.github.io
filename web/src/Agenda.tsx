@@ -1,8 +1,10 @@
+import { Done } from './Done'
 import { SessionDetails } from './SessionDetails'
 import { Landscape } from './Landscape'
 import { useMemo, useState } from 'react'
 import {
   CalendarDays,
+  Clock,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -98,23 +100,26 @@ function Entry({ item, manage }: { item: Occurrence; manage: () => void }) {
         </small>
       )}
       {day === today && choice && (
-        <button
-          className="primary full"
-          aria-label={(choice.workout ? t('Avvia ', 'Start ') : t('Registra ', 'Log ')) + choice.name}
-          onClick={() => (choice.workout ? run({ workout: choice.workout, slot }) : log(true))}
-        >
-          {choice.workout ? (
-            <>
-              <Play />
-              {t('Avvia', 'Start')}
-            </>
-          ) : (
-            <>
-              <Check />
-              {t('Registra attività', 'Log activity')}
-            </>
-          )}
-        </button>
+        <div className="two">
+          <button
+            className="primary full"
+            aria-label={(choice.workout ? t('Avvia ', 'Start ') : t('Registra ', 'Log ')) + choice.name}
+            onClick={() => (choice.workout ? run({ workout: choice.workout, slot }) : log(true))}
+          >
+            {choice.workout ? (
+              <>
+                <Play />
+                {t('Avvia', 'Start')}
+              </>
+            ) : (
+              <>
+                <Clock />
+                {t('Con durata', 'With time')}
+              </>
+            )}
+          </button>
+          <Done workout={choice.workout} activity={choice.name} slot={slot} />
+        </div>
       )}
       {logging && choice && <Activity close={() => log(false)} planned={{ name: choice.name, slot }} />}
       {picking && (
@@ -286,6 +291,14 @@ export function Agenda({ planner = false }: { planner?: boolean }) {
             </strong>
             <br />
             <SessionDetails session={s} />
+            {s.markedDone && day === today && (
+              <button
+                className="link undoDone"
+                onClick={() => update({ sessions: db.sessions.filter((x) => x.id !== s.id) })}
+              >
+                {t('Annulla fatto', 'Undo done')}
+              </button>
+            )}
           </div>
           {s.seconds > 0 && (
             <small>{s.seconds < 60 ? s.seconds + ' s' : Math.round(s.seconds / 60) + ' min'}</small>

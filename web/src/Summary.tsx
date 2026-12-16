@@ -1,24 +1,42 @@
+import { estimates } from './habits'
 import { occurrences } from './planning'
 import { useState, type CSSProperties } from 'react'
 import { Flame, Droplet, Plus, Undo2, Activity, ChevronRight, Check, ListPlus } from 'lucide-react'
 import { sum, id, week } from './model'
 import { fmt, Form, Modal, n, NumberBox, num, useApp, useLabels } from './ui'
 const pct = (v: number, goal: number) => Math.min(100, goal ? (100 * v) / goal : 0)
-export function Energy({ add }: { add: () => void }) {
+export function Energy({ add, open }: { add: () => void; open?: () => void }) {
   const { t, db, day } = useApp()
+  const pending = estimates(db, day)
   const labels = useLabels(),
     goals = db.profile.goals,
     total = sum(db.logs.filter((x) => x.day === day))
   return (
-    <section className="card stack energy">
+    <section className={'card stack energy' + (open ? ' energyLink' : '')} onClick={open}>
       <div className="row">
         <h2>
           <Flame />
-          {t('Alimentazione', 'Nutrition')}
+          {open ? (
+            <button
+              className="plain energyOpen"
+              aria-label={t('Apri diario alimentare', 'Open food diary')}
+            >
+              {t('Alimentazione', 'Nutrition')}
+              <ChevronRight />
+            </button>
+          ) : (
+            t('Alimentazione', 'Nutrition')
+          )}
         </h2>
-        <button className="link" onClick={add}>
+        <button
+          className="link addMeal"
+          onClick={(ev) => {
+            ev.stopPropagation()
+            add()
+          }}
+        >
           <Plus />
-          {t('Pasto', 'Meal')}
+          {t('Aggiungi pasto', 'Add meal')}
         </button>
       </div>
       <div className="calories">
@@ -47,10 +65,17 @@ export function Energy({ add }: { add: () => void }) {
           ))}
         </div>
       </div>
+      {pending.length > 0 && (
+        <small className="estimate">
+          {t('Confermati', 'Confirmed')} {Math.round(total.kcal)} kcal ·{' '}
+          {t('Stima extra', 'Additional estimate')} +
+          {Math.round(sum(pending.flatMap((m) => m.items)).kcal)} kcal
+        </small>
+      )}
     </section>
   )
 }
-export function Water() {
+export function Water({ compact = false }: { compact?: boolean }) {
   const { t, db, day, update } = useApp()
   const [custom, show] = useState(false)
   const drinks = db.drinks.filter((x) => x.day === day)
@@ -58,11 +83,11 @@ export function Water() {
     goal = db.profile.water
   const add = (ml: number) => update({ drinks: [...db.drinks, { id: id(), day, ml }] })
   return (
-    <section className="card stack water">
+    <section className={compact ? 'compactWater water' : 'card stack water'}>
       <div className="row">
         <h2>
           <Droplet />
-          {t('Idratazione', 'Hydration')}
+          {!compact && t('Idratazione', 'Hydration')}
         </h2>
         <button
           className="link"
@@ -76,9 +101,11 @@ export function Water() {
       <div className="waterLevel">
         <strong>{amount}</strong> <span>/ {goal} ml</span>
       </div>
-      <div className="track">
-        <div style={{ width: pct(amount, goal) + '%' }} />
-      </div>
+      {!compact && (
+        <div className="track">
+          <div style={{ width: pct(amount, goal) + '%' }} />
+        </div>
+      )}
       <div className="actions">
         <button onClick={() => add(250)}>+ 250 ml</button>
         <button onClick={() => add(500)}>+ 500 ml</button>

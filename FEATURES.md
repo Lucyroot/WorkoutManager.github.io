@@ -10,6 +10,22 @@
 | Progressi | Vedere attività, minuti, calorie per giorno, misure e andamento del peso, aprire gli esercizi di una sessione conclusa |
 | Profilo | Impostare nome, italiano o inglese, tema, obiettivi e calorie di mantenimento, esportare o ripristinare dati, usare il cloud se configurato |
 
+## Giornata abituale
+
+In Home, **Fatto** registra la scheda o l'attività di oggi senza avviare il timer. Per una scheda vengono copiate le serie e i carichi previsti. Puoi correggerli nell'agenda oppure annullare la registrazione rapida prima di modificarla. Il promemoria è visibile nella pagina.
+
+Tocca calorie o macronutrienti per aprire il diario della data selezionata. **Aggiungi pasto** propone il tipo secondo l'ora locale. La colazione va dalle 5 alle 11, il pranzo dalle 12 alle 16 e la cena dalle 19 alle 23. Negli altri orari sono preselezionati gli spuntini. Puoi cambiare il tipo anche quando inserisci le quantità.
+
+Dal diario scegli **Salva come abitudine** e seleziona i giorni e una modalità per quel pasto.
+
+- **Manuale** rende disponibile il pasto in Aggiungi pasto.
+- **Assistita** propone di confermarlo o saltarlo dalla Home. Apri la riga per modificare le porzioni solo per quel giorno.
+- **Automatica** mostra una stima separata quando l'app è aperta in primo piano a partire dalle 5 per la colazione, dalle 12 per il pranzo, dalle 16 per gli spuntini e dalle 19 per la cena. Le stime entrano nei totali confermati e nei progressi solo dopo la conferma. Nessuna compilazione dei giorni di assenza.
+
+I suggerimenti sono calcolati sul dispositivo da almeno quattro date precedenti. Per i pasti si confrontano gli ultimi 12 giorni registrati e gli ultimi 12 dello stesso giorno della settimana. Contano alimenti, porzioni e valori uguali in qualsiasi ordine. Le quattro date più recenti pesano il doppio nella scelta del candidato. Le soglie per proporre una revisione, un'abitudine o l'automazione sono il 50%, il 70% e l'85% delle date considerate. I pasti saltati esplicitamente contano come eccezioni. I giorni vuoti e le stime non alimentano l'apprendimento.
+
+Per lo sport si considerano fino a dieci date dello stesso giorno della settimana con attività registrata. Dal 70% di ricorrenza si può creare una routine dalla settimana seguente. L'app non segna mai da sola un'attività come eseguita.
+
 ## Progressi
 
 Seleziona la data finale e un periodo di 7, 30, 90, 180 o 365 giorni oppure tutto lo storico. Le sessioni pianificate non entrano nei calcoli. La panoramica mostra anche la settimana di calendario della data selezionata. I grafici con più punti hanno un cursore per leggere ogni osservazione.

@@ -1,3 +1,5 @@
+import { Habits, SaveMeal } from './Habits'
+import { localMeal, ingredients, replaceLogs, habitFor, confirmMeals } from './habits'
 import { useEffect, useState, useRef } from 'react'
 import { Plus, ScanBarcode, Search, ChefHat, Pencil, BookOpen, ArrowLeft } from 'lucide-react'
 import {
@@ -425,11 +427,11 @@ function Recipe({ existing, close }: { existing?: Food; close: () => void }) {
 }
 type Mode = 'search' | 'barcode' | 'new' | 'recipe' | 'edit'
 export function Nutrition() {
-  const { t, db, day, update, task } = useApp(),
+  const { t, db, day, today, update, task } = useApp(),
     labels = useLabels()
   const [mode, set] = useState<Mode | undefined>(task === 'meal' ? 'search' : undefined)
   const [food, edit] = useState<Food>()
-  const [meal, pick] = useState<Log['meal']>('breakfast')
+  const [meal, pick] = useState<Log['meal']>(() => localMeal())
   const [item, select] = useState<Ingredient>()
   const [key, setKey] = useState('')
   const close = () => {
@@ -439,6 +441,8 @@ export function Nutrition() {
     setKey('')
   }
   const logs = db.logs.filter((x) => x.day === day)
+  const manual =
+    day === today && !logs.some((l) => l.meal === meal) ? habitFor(db, day, meal) : undefined
   const add = (m: Log['meal']) => {
     pick(m)
     set('search')
@@ -447,13 +451,19 @@ export function Nutrition() {
     <>
       <Title>{t('Alimentazione', 'Nutrition')}</Title>
       <div className="summary">
-        <Energy add={() => add(meal)} />
+        <Energy add={() => add(localMeal())} />
         <Water />
       </div>
+      <Habits />
       <div className="row wrap">
         <h2>{t('Diario alimentare', 'Food diary')}</h2>
         <div className="actions">
-          <button onClick={() => set('barcode')}>
+          <button
+            onClick={() => {
+              pick(localMeal())
+              set('barcode')
+            }}
+          >
             <ScanBarcode />
             {t('Scansiona', 'Scan barcode')}
           </button>
@@ -498,10 +508,19 @@ export function Nutrition() {
                   </button>
                   <Remove
                     name={l.name}
-                    action={() => update({ logs: db.logs.filter((x) => x.id !== l.id) })}
+                    action={() =>
+                      update(
+                        replaceLogs(
+                          db,
+                          db.logs.filter((x) => x.id !== l.id),
+                          [l],
+                        ),
+                      )
+                    }
                   />
                 </div>
               ))}
+              {!!entries.length && day <= today && <SaveMeal meal={m} items={ingredients(entries)} />}
             </section>
           )
         })}
@@ -523,7 +542,7 @@ export function Nutrition() {
               className="plain grow"
               onClick={() => {
                 select(portion(f))
-                add(meal)
+                add(localMeal())
               }}
             >
               <div>
@@ -585,15 +604,47 @@ export function Nutrition() {
               meal={meal}
               back={key ? undefined : () => select(undefined)}
               save={(i, m) => {
-                const entry = { ...i, id: key || id(), day, meal: m }
-                update({
-                  logs: key ? db.logs.map((l) => (l.id === key ? entry : l)) : [...db.logs, entry],
-                })
+                const entry = {
+                  name: i.name,
+                  grams: i.grams,
+                  values: i.values,
+                  id: key || id(),
+                  day,
+                  meal: m,
+                }
+                const logs = key ? db.logs.map((l) => (l.id === key ? entry : l)) : [...db.logs, entry]
+                update(replaceLogs(db, logs, [entry, ...db.logs.filter((l) => l.id === key)]))
                 close()
               }}
             />
           ) : (
-            <Picker start={mode} select={(f) => select(portion(f))} />
+            <>
+              <label>
+                {t('Pasto', 'Meal')}
+                <select value={meal} onChange={(ev) => pick(ev.target.value as Log['meal'])}>
+                  {meals.map((m) => (
+                    <option key={m} value={m}>
+                      {labels[m]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {manual?.mode === 'manual' && mode === 'search' && (
+                <button
+                  className="habitChoice"
+                  onClick={() => {
+                    update(confirmMeals(db, day, [manual], id()))
+                    close()
+                  }}
+                >
+                  <span>
+                    {t('Registra pasto abituale', 'Log usual meal')}
+                    <small>{manual.items.map((i) => i.name + ' ' + i.grams + ' g').join(' · ')}</small>
+                  </span>
+                </button>
+              )}
+              <Picker start={mode} select={(f) => select(portion(f))} />
+            </>
           )}
         </Modal>
       )}

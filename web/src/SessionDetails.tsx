@@ -130,6 +130,7 @@ function Editor({ session: s, close }: { session: Session; close: () => void }) 
         : s.name
     const entry: Session = {
       ...s,
+      markedDone: undefined,
       name,
       exercises,
       metrics,
